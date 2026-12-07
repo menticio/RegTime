@@ -1,14 +1,25 @@
-[MONITOREO_ACTIVO]
-        │  (Detecta contenido explícito/morboso en fotograma local)
+# Protección Visual y Ciclos de Strikes
+
+```
+[MONITOREO_ACTIVO]  (pantalla encendida + app es_riesgo_visual; captura ≤ 1,5 s; frames sin cambio se saltan)
+        │ puntuación ≥ umbral
         ▼
-[EXPULSAR_Y_INCREMENTAR_STRIKE]
+[EXPULSAR (HOME ≤ 1 s) + REGISTRAR STRIKE en el ciclo actual]
         │
-        ├── strike == 1 ──► [ADVERTENCIA_STRIKE_1] ──► [MONITOREO_ACTIVO]
-        ├── strike == 2 ──► [ADVERTENCIA_STRIKE_2] ──► [MONITOREO_ACTIVO]
-        └── strike == 3 ──► [BLOQUEO_ENFRIAMIENTO_20_40_MIN]
-                                    │
-                                    ├── (Cumple ventana de 20–40 min) ──► [MONITOREO_ACTIVO] (reinicia ciclo)
-                                    └── (Reincide tras enfriamiento) ───► [BLOQUEO_EXTENDIDO_BLOQUE]
+        ├── ciclo 1, strike 1 ──► [ADVERTENCIA 1/3] ──► MONITOREO_ACTIVO
+        ├── ciclo 1, strike 2 ──► [ADVERTENCIA 2/3] ──► MONITOREO_ACTIVO
+        ├── ciclo 1, strike 3 ──► [ENFRIAMIENTO 20–40 min]
+        │                         alcance: toda la categoría ENTRETENIMIENTO + app infractora
+        │                         concesiones vigentes se revocan
+        │                             │ vence bloqueado_hasta (monotónico y pared)
+        │                             ▼
+        │                         MONITOREO_ACTIVO, comienza ciclo 2 (umbral = 1)
+        └── ciclo ≥ 2, strike 1 ──► [BLOQUEO_EXTENDIDO_DIA] hasta el fin del día lógico
+```
 
-
-Descarte inmediato: En cada detección, el fotograma analizado se descarta tras obtener el resultado; solo se persiste el evento (ocurrido_en, package_name, numero_strike, bloqueado_hasta).
+- **Reinicio:** ciclos y contadores vuelven a cero al cambiar de día lógico.
+- **Persistencia:** solo el evento (`fecha_logica`, `ciclo`, `numero_strike`, `package_name`, `puntuacion_modelo`, `bloqueado_hasta`, `bloqueado_hasta_elapsed`, `boot_count`). El frame se libera en `finally` y nunca toca disco ni logs.
+- **Reloj:** el enfriamiento termina solo cuando se cumplen **ambos** plazos (monotónico, si es el mismo arranque, y de pared); cambiar la hora del sistema no lo acorta.
+- **Falso positivo:** se puede reportar desde la advertencia; queda marcado para ajustar el umbral, pero el strike no se revierte.
+- **Captura fallida** (`FLAG_SECURE`, error del sistema): se ignora sin strike y se cuenta como métrica.
+- **Presupuesto térmico:** si el estado térmico es ≥ moderado o la batería < 15 %, el intervalo de captura sube a 3 s y se registra.

@@ -1,13 +1,30 @@
-Evita que una tarea marcada con FOCUS_TIMER pase a completada sin tiempo real acumulado.
+# Focus Timer — Estados de Tarea y de Sesión
 
-PENDIENTE: Creada en el check-in nocturno o asignada como obligación. Aún no inicia sesión.
+> Objetivo: que una tarea `FOCUS_TIMER` no pase a `VERIFICADA` sin tiempo real acumulado (RN-02). Los estados de la **tarea** y de la **sesión** son independientes.
 
-EN_PROGRESO: El Focus Timer está corriendo. Si la tarea exige lista blanca de apps y se abre una app prohibida, el temporizador pasa a PAUSADA_POR_APP (o se reinicia si configuraste modo estricto).
+## 1. Estados de la tarea (`tareas_diarias.estado`)
+```
+PENDIENTE ──iniciar Focus──► EN_PROGRESO ──sesión COMPLETADA──► VERIFICADA
+    │                            │ sesión CANCELADA/ABANDONADA
+    │                            └──────────────► PENDIENTE
+    ├──validación UBICACION / CONFIRMACION / FOTO ok ─────────► VERIFICADA
+    ├──fallo de sensor (RN-06) ──► PENDIENTE_VALIDACION_TECNICA ──alternativa/reintento ok──► VERIFICADA
+    ├──posponer (RN-08: máx. 1/día, no requerida_para_ocio) ──► POSPUESTA
+    └──hora_limite superada (evaluado al leer) ──► VENCIDA ──completar──► VERIFICADA (es_tardia = 1)
+```
 
-PAUSADA_POR_APP: Muestra aviso de foco y bloquea la distracción. Al volver a una app permitida (o apagar pantalla si está habilitado el conteo offline), regresa a EN_PROGRESO.
+## 2. Estados de la sesión (`sesiones_foco.estado`)
+```
+ACTIVA ──app fuera de lista blanca──► PAUSADA_POR_APP ──vuelve a app permitida/pantalla apagada──► ACTIVA
+  │       (rigor REINICIAR: el intervalo se cierra con valido = 0 y el acumulado vuelve a 0)
+  │
+  ├──segundos_validos ≥ minutos_requeridos × 60──► LISTA_PARA_CIERRE ──cerrar con nota──► COMPLETADA
+  ├──usuario cancela──► CANCELADA
+  └──proceso muerto y no se retoma en 30 min──► ABANDONADA
+```
 
-LISTA_PARA_CIERRE: segundos_validos >= minutos_requeridos * 60. Habilita el botón de cierre y la nota breve.
-
-VERIFICADA: Cumplió la condición exigida (FOCUS_TIMER, UBICACION, FOTO_LUZ o CONFIRMACION). Cuenta para liberar el desbloqueo.
-
-PENDIENTE_VALIDACION_TECNICA: Aplica cuando hubo falla de sensor o baja luz (RN-06): no marca como hecha por trampa, pero tampoco bloquea eternamente el resto del día si tiene alternativa o reintento.
+## 3. Cálculo del tiempo
+- Cada tramo continuo es una fila en `intervalos_foco` (inicio/fin en reloj de pared y monotónico + `boot_count`).
+- `segundos_validos = Σ (fin_elapsed − inicio_elapsed)` de intervalos válidos del mismo `boot_count`; si hubo reinicio, se usa el reloj de pared del intervalo interrumpido hasta el último latido persistido (conservador).
+- El servicio en primer plano solo muestra la notificación; si muere, el tiempo no se pierde porque se calcula desde la base.
+- Conteo con pantalla apagada: cuenta como válido (límite documentado en RN-02).

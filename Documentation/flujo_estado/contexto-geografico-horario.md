@@ -1,11 +1,28 @@
-Conecta el perfil híbrido con la ubicación real para ajustar qué se exige en cada momento.
+# Contexto Geográfico y Franja Horaria
 
-DESPERTAR_CASA: Desde hora de despertar (ej. 04:00) en ZONA_CASA hasta salida. Prioriza rutina matutina.
+> Dos dimensiones **ortogonales**. El Gatekeeper combina ambas; ninguna mezcla tiempo y lugar en un solo estado.
 
-MODO_TRANSITO: Al salir de ZONA_CASA (o salir de ZONA_EMPRESA) sin entrar aún a la otra zona. Ideal para micro-retos de inglés o lectura sin distracciones de redes.
+## 1. Contexto (lugar)
+| Contexto | Cómo se determina |
+|---|---|
+| `CASA` | Conectado a un SSID de una zona `CASA`, o dentro de su geocerca. |
+| `EMPRESA` | Conectado a un SSID de una zona `EMPRESA`, o dentro de su geocerca. |
+| `TRANSITO` | Salió de `CASA` o `EMPRESA` durante `MANANA`, `JORNADA` o el regreso de `TARDE_NOCHE`, y no ha entrado a otra zona en las últimas 3 h. |
+| `DESCONOCIDO` | Cualquier otro caso (sin señal, SSID ilegible, fin de semana fuera de zonas). Nunca se asume `EMPRESA` ni `CASA`. |
 
-JORNADA_EMPRESA: Al entrar a ZONA_EMPRESA o conectar Wi-Fi laboral. Activa seguimiento de obligaciones de empresa y mantiene bloqueado el entretenimiento.
+- **Señal primaria:** Wi-Fi (`ConnectivityManager.NetworkCallback`, inmediata y barata).
+- **Señal secundaria:** geocercas de Play Services (pueden tardar minutos); se re-registran tras reiniciar el teléfono o cambiar los proveedores de ubicación.
+- Cada cambio de contexto se registra en `eventos_auditoria` (`tipo = CONTEXTO`).
 
-REGRESO_Y_NOCHE: Al volver a ZONA_CASA en la tarde/noche. Habilita cierre de tareas del día, ventana condicional de ocio y el check-in nocturno antes de las 23:00.
+## 2. Franja horaria (tiempo, derivada del perfil efectivo)
+| Franja | Rango por defecto | Efecto principal |
+|---|---|---|
+| `MANANA` | hora_despertar → inicio de jornada | Prioriza la rutina matutina. |
+| `JORNADA` | horario laboral del perfil (ej. 08:00–17:00) | Seguimiento de obligaciones `EMPRESA`. |
+| `TARDE_NOCHE` | fin de jornada → hora_limite_noche | Cierre de tareas, ventana de ocio condicional, check-in nocturno. |
+| `DESCANSO` | hora_limite_noche → hora_despertar | Entretenimiento bloqueado; pertenece al día lógico anterior. |
 
-DESCANSO_NOCTURNO: Tras la hora límite nocturna (23:00). Cierra el ciclo diario y prepara el estado del día siguiente.
+## 3. Combinaciones relevantes
+- `EMPRESA` × cualquier franja → regla `CONTEXTO_LABORAL`.
+- `TRANSITO` → retos de inglés en modo práctica (sin concesión) si están habilitados.
+- `DESCANSO` × cualquier contexto → regla `HORARIO_DESCANSO`.
