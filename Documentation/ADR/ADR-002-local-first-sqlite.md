@@ -1,18 +1,21 @@
-ADR-002: Enfoque Local-First con SQLite como Fuente de Verdad Primaria
-Estado: Aceptado
+# ADR-002: Enfoque Local-First con SQLite como Fuente de Verdad Primaria
+**Estado:** Aceptado (revisado tras la auditoría pre-implementación)
 
-Contexto: La rutina diaria incluye trayectos de transporte público con posible intermitencia de datos móviles, jornadas extensas y reglas estrictas como el Focus Timer, el check-in antes de las 11:00 p. m. y el sistema de 3 strikes. Depender de una red o servidor para evaluar un bloqueo o registrar un minuto de foco generaría fallos o demoras.
+**Contexto:** La rutina diaria incluye trayectos con intermitencia de datos móviles, jornadas extensas y reglas estrictas (Focus Timer, check-in nocturno, 3 strikes). Depender de una red para evaluar un bloqueo o registrar un minuto de foco generaría fallos o demoras.
 
-Decisión: Adoptar una arquitectura Local-First, utilizando SQLite en el dispositivo como base de datos transaccional principal para el estado operativo del día, reglas, sesiones, vocabulario y eventos, marcando cada registro con estado de sincronización (synced).
+**Decisión:**
+- SQLite en el dispositivo, gestionado con **Room** desde Kotlin, es la base transaccional principal (modo WAL, claves foráneas activas, migraciones versionadas con esquema exportado).
+- **Kotlin es el único escritor y lector directo**; React Native accede solo a través del módulo nativo.
+- La sincronización es **unidireccional (dispositivo → nube)**. La nube nunca modifica el estado local. Una restauración en un dispositivo nuevo será un proceso manual explícito en una fase posterior.
+- Cada tabla sincronizable lleva `version` (se incrementa en cada escritura), `synced_version` y `deleted_at` (borrado lógico). Identificadores UUIDv7 generados en el dispositivo.
+- Timestamps como `INTEGER` epoch ms UTC + zona horaria del dispositivo; agrupación por `fecha_logica` (RN-07).
 
-Alternativas consideradas:
+**Alternativas consideradas:**
+- Dependencia directa de API/nube: latencia, fallos sin señal, riesgo de perder estados en tránsito.
+- Memoria o preferencias simples: insuficiente para historial, transacciones y auditoría.
+- Bandera booleana `synced`: descartada; pierde actualizaciones si la fila cambia durante el envío.
+- Acceso a SQLite desde RN y Kotlin a la vez: descartado; dos escritores generan condiciones de carrera y duplican la lógica de validación.
 
-Dependencia directa de API/Nube: Introduciría latencia, fallos sin señal y riesgo de perder estados críticos en tránsito.
-
-Solo almacenamiento en memoria o preferencias simples: Insuficiente para consultas históricas, integridad transaccional y auditoría de eventos.
-
-Consecuencias:
-
-Positivas: Respuesta inmediata, funcionamiento 100 % offline y resistencia ante cierres inesperados de la app.
-
-Negativas: Exige diseñar sincronización incremental y manejo de estados locales frente a actualizaciones remotas.
+**Consecuencias:**
+- Positivas: respuesta inmediata, operación 100 % offline, recuperación tras cierres inesperados, sin conflictos de sincronización.
+- Negativas: exige mantener migraciones de Room y un worker de sincronización con versionado.

@@ -1,18 +1,20 @@
-ADR-005: Motor de Reglas Centralizado con Prioridad de Estados y Tolerancia a Fallos Técnicos
-Estado: Aceptado
+# ADR-005: Motor de Reglas Centralizado con Prioridad de Estados y Tolerancia a Fallos Técnicos
+**Estado:** Aceptado (revisado tras la auditoría pre-implementación)
 
-Contexto: El sistema evalúa múltiples variables simultáneas: perfil horario híbrido, check-in nocturno, rutina matutina, Focus Timer, Geofencing/Wi-Fi, obligaciones laborales y strikes (con enfriamiento de 20–40 minutos). Si cada pantalla o servicio evalúa reglas por separado, pueden aparecer contradicciones o falsos bloqueos por falta de luz o señal.
+**Contexto:** El sistema evalúa simultáneamente perfil horario, check-in, rutina, Focus Timer, contexto, obligaciones laborales, strikes y concesiones. Si cada pantalla o servicio evalúa reglas por separado aparecen contradicciones, bloqueos dobles o falsos bloqueos por falta de luz o señal.
 
-Decisión: Centralizar la evaluación de acceso y estado en un Motor de Reglas / Gatekeeper único en la capa de dominio, con un orden explícito de precedencia y una regla de tolerancia a fallos técnicos (un fallo de sensor, baja iluminación o falta de señal no equivale a trampa automática ni bloquea indefinidamente sin alternativa).
+**Decisión:**
+- Un único `GatekeeperEngine` en la capa de dominio, implementado como función pura (ADR-007).
+- Una **única tabla de precedencia** en `flujo_estado/precedencia-reglas.md`. Cualquier otro documento la referencia, no la copia.
+- La decisión devuelve **todos** los motivos incumplidos para mostrarlos al usuario.
+- **Tolerancia a fallos técnicos (RN-06):** un fallo de sensor, baja iluminación o falta de señal produce `PENDIENTE_VALIDACION_TECNICA` con alternativa concreta, nunca una trampa automática ni un bloqueo indefinido.
+- **Cupo anti-abuso (RN-09):** solo una validación técnica pendiente por día lógico cuenta para el desbloqueo, y solo tras completar su alternativa.
 
-Alternativas consideradas:
+**Alternativas consideradas:**
+- Validaciones dispersas por vista o servicio: inconsistencias y bloqueos duplicados.
+- Bloqueo rígido ante cualquier error de lectura: frustración en condiciones reales.
+- Tolerancia sin cupo: puerta trasera (tapar la cámara = desbloqueo).
 
-Validaciones dispersas en cada vista o módulo: Alto riesgo de inconsistencias entre pantallas, temporizadores y bloqueos.
-
-Bloqueo rígido ante cualquier error de lectura: Generaría frustración en entornos reales (madrugada con poca luz, transporte o pérdida momentánea de GPS).
-
-Consecuencias:
-
-Positivas: Comportamiento predecible, reglas anti-trampa firmes y mayor resiliencia ante condiciones reales del entorno.
-
-Negativas: Requiere diseñar con cuidado el orden de prioridad entre reglas y los caminos alternativos (pendiente / reintento).
+**Consecuencias:**
+- Positivas: comportamiento predecible y testeable, reglas anti-trampa firmes, resiliencia ante el entorno.
+- Negativas: requiere mantener la tabla de precedencia y su batería de tests sincronizadas.

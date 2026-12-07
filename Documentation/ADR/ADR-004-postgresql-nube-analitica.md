@@ -1,18 +1,20 @@
-ADR-004: Base de Datos Relacional en la Nube (Supabase / Neon — PostgreSQL) para Analítica
-Estado: Aceptado
+# ADR-004: Supabase (PostgreSQL) para Analítica y Respaldo
+**Estado:** Aceptado (revisado tras la auditoría pre-implementación)
 
-Contexto: Tras operar localmente durante el día, se requiere consolidar el historial de jornadas, cumplimiento de rutinas, minutos de Focus Timer, retos de inglés y eventos de control para analizar el impacto del tiempo a mediano y largo plazo sin incurrir en costos en la etapa personal.
+**Contexto:** Tras operar localmente, se requiere consolidar el historial de jornadas, rutinas, Focus Timer, retos y eventos de control para análisis a mediano y largo plazo, sin costo en la etapa personal y sin exponer credenciales de servicio en el APK.
 
-Decisión: Utilizar una base de datos PostgreSQL gestionada en capa gratuita (Supabase o Neon) para almacenar los registros sincronizados por lotes desde SQLite y ejecutar consultas estadísticas e históricas.
+**Decisión:**
+- Usar **Supabase** (PostgreSQL gestionado, capa gratuita). Se descarta Neon para el MVP porque Supabase ofrece de forma integrada Auth, API REST (PostgREST) y Row Level Security, lo que permite que el móvil escriba de forma segura sin un backend propio.
+- Autenticación de un único usuario (Supabase Auth). Todas las tablas tienen `user_id` y políticas RLS `user_id = auth.uid()`. La clave `service_role` nunca se incluye en la app.
+- Escritura por lotes con `upsert` idempotente por UUID. La nube es copia, no fuente de verdad (ADR-002).
+- Esquema remoto versionado con migraciones SQL en el repositorio (`supabase/migrations/`).
+- No se sincronizan frames ni coordenadas exactas de las zonas.
 
-Alternativas consideradas:
+**Alternativas consideradas:**
+- Neon (PostgreSQL serverless): válido, pero requeriría un backend o capa de API propia para no exponer credenciales.
+- Almacenamiento de objetos (ej. Backblaze B2): no apto para consultas relacionales.
+- Solo almacenamiento local: riesgo de pérdida del historial.
 
-Almacenamiento de objetos (ej. Backblaze B2) como base principal: Adecuado para archivos o respaldos pesados, pero no para consultas relacionales ni analítica directa sobre métricas estructuradas.
-
-Solo almacenamiento local sin copia remota: Expone el historial a pérdida si el dispositivo se daña, se pierde o se restablece.
-
-Consecuencias:
-
-Positivas: Modelo relacional claro, consultas analíticas sencillas y respaldo estructurado sin costo dentro de los límites gratuitos.
-
-Negativas: Requiere un proceso de sincronización por lotes (batch sync) y respetar las cuotas del plan gratuito.
+**Consecuencias:**
+- Positivas: modelo relacional, consultas analíticas sencillas, seguridad por RLS sin backend.
+- Negativas: cuotas del plan gratuito y pausa de proyectos inactivos (mitigado por el sync diario); requiere mantener dos esquemas (Room y Postgres) alineados.
