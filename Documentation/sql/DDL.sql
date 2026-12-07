@@ -150,3 +150,205 @@ CREATE TABLE eventos_strike (
   CHECK ((alcance_bloqueo IS NULL) = (bloqueado_hasta IS NULL))
 );
 CREATE INDEX idx_strikes_fecha ON eventos_strike (fecha_logica, ciclo);
+
+-- =====================================================================
+-- Tablas añadidas tras la auditoría pre-implementación
+-- =====================================================================
+
+CREATE TABLE override_perfil (
+  fecha_logica TEXT PRIMARY KEY,
+  perfil_id TEXT NOT NULL,
+  motivo TEXT,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  version INTEGER NOT NULL DEFAULT 1,
+  synced_version INTEGER NOT NULL DEFAULT 0,
+  deleted_at INTEGER,
+  FOREIGN KEY (perfil_id) REFERENCES perfiles_horarios(id)
+);
+
+CREATE TABLE zonas_wifi (
+  zona_id TEXT NOT NULL,
+  ssid TEXT NOT NULL,
+  PRIMARY KEY (zona_id, ssid),
+  FOREIGN KEY (zona_id) REFERENCES zonas_contexto(id) ON DELETE CASCADE
+);
+
+CREATE TABLE apps_clasificadas (
+  package_name TEXT PRIMARY KEY,
+  etiqueta TEXT NOT NULL,
+  categoria TEXT NOT NULL
+    CHECK (categoria IN ('ENTRETENIMIENTO', 'NEUTRA', 'TRABAJO', 'APRENDIZAJE')),
+  es_riesgo_visual INTEGER NOT NULL DEFAULT 0 CHECK (es_riesgo_visual IN (0, 1)),
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  version INTEGER NOT NULL DEFAULT 1,
+  synced_version INTEGER NOT NULL DEFAULT 0,
+  deleted_at INTEGER
+);
+
+CREATE TABLE pasos_rutina (
+  id TEXT PRIMARY KEY,
+  perfil_id TEXT NOT NULL,
+  orden INTEGER NOT NULL,
+  nombre TEXT NOT NULL,
+  tipo_validacion TEXT NOT NULL CHECK (tipo_validacion IN ('TEMPORIZADOR', 'FOTO', 'CONFIRMACION')),
+  segundos_minimos INTEGER,
+  activo INTEGER NOT NULL DEFAULT 1 CHECK (activo IN (0, 1)),
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  version INTEGER NOT NULL DEFAULT 1,
+  synced_version INTEGER NOT NULL DEFAULT 0,
+  deleted_at INTEGER,
+  FOREIGN KEY (perfil_id) REFERENCES perfiles_horarios(id),
+  UNIQUE (perfil_id, orden),
+  CHECK (tipo_validacion <> 'TEMPORIZADOR' OR segundos_minimos > 0)
+);
+
+CREATE TABLE registro_rutina (
+  id TEXT PRIMARY KEY,
+  fecha_logica TEXT NOT NULL,
+  paso_id TEXT NOT NULL,
+  estado TEXT NOT NULL DEFAULT 'PENDIENTE'
+    CHECK (estado IN ('PENDIENTE', 'COMPLETADO', 'PENDIENTE_VALIDACION_TECNICA')),
+  metodo_usado TEXT,
+  motivo_alternativa TEXT,
+  evidencia_json TEXT,                            -- ej. {"luminancia": 0.12}; nunca imágenes
+  completado_en INTEGER,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  version INTEGER NOT NULL DEFAULT 1,
+  synced_version INTEGER NOT NULL DEFAULT 0,
+  deleted_at INTEGER,
+  FOREIGN KEY (paso_id) REFERENCES pasos_rutina(id),
+  UNIQUE (fecha_logica, paso_id)
+);
+
+CREATE TABLE checkins_nocturnos (
+  fecha_logica_objetivo TEXT PRIMARY KEY,         -- día lógico para el que se planificó
+  perfil_id TEXT NOT NULL,
+  realizado_en INTEGER NOT NULL,
+  a_tiempo INTEGER NOT NULL CHECK (a_tiempo IN (0, 1)),
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  version INTEGER NOT NULL DEFAULT 1,
+  synced_version INTEGER NOT NULL DEFAULT 0,
+  deleted_at INTEGER,
+  FOREIGN KEY (perfil_id) REFERENCES perfiles_horarios(id)
+);
+
+CREATE TABLE intervalos_foco (
+  id TEXT PRIMARY KEY,
+  sesion_id TEXT NOT NULL,
+  inicio_en INTEGER NOT NULL,
+  fin_en INTEGER,
+  inicio_elapsed INTEGER NOT NULL,
+  fin_elapsed INTEGER,
+  boot_count INTEGER NOT NULL,
+  valido INTEGER NOT NULL DEFAULT 1 CHECK (valido IN (0, 1)),
+  motivo_cierre TEXT CHECK (motivo_cierre IN ('APP_PROHIBIDA', 'PAUSA_USUARIO', 'CIERRE',
+                                              'CANCELACION', 'REINICIO_PROCESO', 'REINICIO_RIGOR')),
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  version INTEGER NOT NULL DEFAULT 1,
+  synced_version INTEGER NOT NULL DEFAULT 0,
+  deleted_at INTEGER,
+  FOREIGN KEY (sesion_id) REFERENCES sesiones_foco(id) ON DELETE CASCADE
+);
+CREATE INDEX idx_intervalos_sesion ON intervalos_foco (sesion_id);
+
+CREATE TABLE recordatorios_obligacion (
+  id TEXT PRIMARY KEY,
+  tarea_id TEXT NOT NULL,
+  mostrado_en INTEGER NOT NULL,
+  respuesta TEXT CHECK (respuesta IN ('SI', 'AUN_NO', 'POSPONER', 'IGNORADO')),
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  version INTEGER NOT NULL DEFAULT 1,
+  synced_version INTEGER NOT NULL DEFAULT 0,
+  deleted_at INTEGER,
+  FOREIGN KEY (tarea_id) REFERENCES tareas_diarias(id)
+);
+CREATE INDEX idx_recordatorios_tarea ON recordatorios_obligacion (tarea_id, mostrado_en);
+
+CREATE TABLE concesiones_ocio (
+  id TEXT PRIMARY KEY,
+  fecha_logica TEXT NOT NULL,
+  package_name TEXT,                              -- NULL = toda la categoría ENTRETENIMIENTO
+  desde INTEGER NOT NULL,
+  hasta INTEGER NOT NULL,
+  hasta_elapsed INTEGER NOT NULL,
+  boot_count INTEGER NOT NULL,
+  origen TEXT NOT NULL CHECK (origen IN ('RETO', 'DIRECTA')),
+  revocada_en INTEGER,                            -- anulada por una regla de mayor prioridad
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  version INTEGER NOT NULL DEFAULT 1,
+  synced_version INTEGER NOT NULL DEFAULT 0,
+  deleted_at INTEGER,
+  CHECK (hasta > desde)
+);
+CREATE INDEX idx_concesiones_fecha ON concesiones_ocio (fecha_logica, hasta);
+
+CREATE TABLE intentos_reto (
+  id TEXT PRIMARY KEY,
+  reto_id TEXT NOT NULL,
+  ocurrido_en INTEGER NOT NULL,
+  modalidad TEXT NOT NULL CHECK (modalidad IN ('SELECCION', 'ESCRITURA', 'VOZ')),
+  respuesta_normalizada TEXT,
+  aprobado INTEGER NOT NULL CHECK (aprobado IN (0, 1)),
+  package_solicitado TEXT,                        -- NULL = práctica en tránsito
+  concesion_id TEXT,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  version INTEGER NOT NULL DEFAULT 1,
+  synced_version INTEGER NOT NULL DEFAULT 0,
+  deleted_at INTEGER,
+  FOREIGN KEY (reto_id) REFERENCES retos_ingles(id),
+  FOREIGN KEY (concesion_id) REFERENCES concesiones_ocio(id),
+  CHECK (concesion_id IS NULL OR aprobado = 1)
+);
+CREATE INDEX idx_intentos_reto ON intentos_reto (reto_id, ocurrido_en);
+
+CREATE TABLE eventos_auditoria (
+  id TEXT PRIMARY KEY,
+  ocurrido_en INTEGER NOT NULL,
+  fecha_logica TEXT NOT NULL,
+  tipo TEXT NOT NULL
+    CHECK (tipo IN ('TAREA', 'SESION_FOCO', 'RUTINA', 'CONTEXTO', 'STRIKE', 'CONCESION',
+                    'PERFIL', 'PERMISO', 'MANIPULACION', 'RELOJ', 'BLOQUEO')),
+  entidad TEXT,
+  entidad_id TEXT,
+  de_estado TEXT,
+  a_estado TEXT,
+  motivo TEXT,
+  payload_json TEXT,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  version INTEGER NOT NULL DEFAULT 1,
+  synced_version INTEGER NOT NULL DEFAULT 0,
+  deleted_at INTEGER
+);
+CREATE INDEX idx_auditoria_fecha_tipo ON eventos_auditoria (fecha_logica, tipo);
+
+CREATE TABLE resumen_jornada (
+  fecha_logica TEXT PRIMARY KEY,
+  perfil_id TEXT NOT NULL,
+  checkin_a_tiempo INTEGER NOT NULL CHECK (checkin_a_tiempo IN (0, 1)),
+  modo_estricto INTEGER NOT NULL CHECK (modo_estricto IN (0, 1)),
+  rutina_ok INTEGER NOT NULL CHECK (rutina_ok IN (0, 1)),
+  tareas_verificadas INTEGER NOT NULL,
+  tareas_totales INTEGER NOT NULL,
+  minutos_foco INTEGER NOT NULL,
+  retos_aprobados INTEGER NOT NULL,
+  strikes INTEGER NOT NULL,
+  manipulaciones INTEGER NOT NULL,
+  minutos_entretenimiento INTEGER,                -- de UsageStatsManager, si hay permiso
+  cerrado_en INTEGER NOT NULL,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  version INTEGER NOT NULL DEFAULT 1,
+  synced_version INTEGER NOT NULL DEFAULT 0,
+  deleted_at INTEGER,
+  FOREIGN KEY (perfil_id) REFERENCES perfiles_horarios(id)
+);
