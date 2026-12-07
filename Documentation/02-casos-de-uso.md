@@ -1,252 +1,228 @@
-Catálogo Maestro de Casos de Uso
-CU-01: Configurar Perfil Horario Híbrido y Zonas de Contexto
-Módulo: Configuración y Motor Híbrido
+# Catálogo Maestro de Casos de Uso
 
-Actor: Usuario
+> Las reglas de negocio (RN-xx) y el glosario (día lógico, concesión, ciclo de strikes, lista dura) están en `04-srs.md`. El orden de evaluación de reglas está en `flujo_estado/precedencia-reglas.md`.
 
-Precondiciones: La aplicación tiene concedidos los permisos básicos del sistema (estadísticas de uso, superposición de pantalla, ubicación y cámara).
+## CU-01: Configurar Perfil Horario Híbrido y Zonas de Contexto
+**Módulo:** Configuración y Motor Híbrido · **Actor:** Usuario
 
-Disparador: El usuario accede a la configuración inicial o edita su rutina (ej. cambio de horario laboral o fin de semana).
+**Precondiciones:** Onboarding básico completado (CU-12). Los permisos adicionales (ubicación, cámara, micrófono) se solicitan al activar el módulo que los necesita, no aquí.
 
-Flujo Principal:
+**Disparador:** El usuario accede a la configuración inicial o edita su rutina.
 
-El usuario crea o selecciona un perfil horario (ej. Jornada Laboral L-V, Fin de Semana, Horario Flexible).
+**Flujo Principal:**
+1. El usuario crea o selecciona un perfil horario (ej. Jornada Laboral L-V, Fin de Semana, Horario Flexible) y marca los días de la semana en que aplica.
+2. Define hora de despertar (ej. 4:00 a. m.), hora límite nocturna (máx. 11:00 p. m.), ventanas de entretenimiento, número mínimo/máximo de tareas nocturnas, rigor del Focus Timer (`PAUSAR`/`REINICIAR`), intervalo anti-fatiga, duración de concesión de ocio y enfriamiento del Strike 3 (20–40 min).
+3. Clasifica las aplicaciones instaladas en `ENTRETENIMIENTO`, `NEUTRA`, `TRABAJO` o `APRENDIZAJE` y marca las de riesgo visual. La lista dura no aparece como clasificable.
+4. Registra sus zonas (`CASA`, `EMPRESA`) con coordenadas, radio y una o varias redes Wi-Fi.
+5. Define los pasos de su rutina matutina (orden, nombre, método de validación).
+6. El sistema valida que no haya dos perfiles cubriendo el mismo día de la semana, guarda y reevalúa el estado actual.
 
-Define su hora de despertar (ej. 4:00 a. m.), hora límite de planificación nocturna (ej. 11:00 p. m.) y ventanas de entretenimiento permitidas.
+**Flujos Alternativos:**
+- **FA-01 (Cambio de día o turno):** El usuario fuerza un perfil distinto para hoy (festivo, trabajo remoto). Se registra un override que caduca al terminar el día lógico; el sistema reevalúa inmediatamente.
+- **FA-02 (Día sin perfil):** Si ningún perfil cubre el día, se usa el perfil marcado como predeterminado.
 
-Clasifica las aplicaciones instaladas en categorías: Esenciales/Trabajo, Aprendizaje/Neutras y Entretenimiento/Bloqueables.
+**Postcondiciones:** El motor de reglas opera bajo el perfil efectivo y las zonas configuradas.
 
-Registra sus puntos geográficos clave mediante coordenadas y radio (Zona Casa, Zona Empresa/Prácticas) y redes Wi-Fi asociadas.
+## CU-02: Registrar Prioridades del Día Siguiente (Check-in Nocturno)
+**Módulo:** Planificación Nocturna · **Actor:** Usuario / Sistema
 
-El sistema guarda el perfil y activa las reglas correspondientes al día y contexto actual.
+**Precondiciones:** Existe un perfil efectivo para el día lógico siguiente.
 
-Flujos Alternativos:
+**Disparador:** Notificación programada antes de la hora límite nocturna (ej. 10:15 p. m.) o apertura manual.
 
-FA-01 (Cambio de día o turno): El usuario activa manualmente un perfil distinto (ej. festivo o trabajo remoto) y el sistema recalcula inmediatamente las ventanas de bloqueo.
+**Flujo Principal:**
+1. El sistema despliega el formulario de compromiso para el día lógico siguiente usando el perfil efectivo de ese día. (El check-in no bloquea apps por sí mismo; desde `hora_limite_noche − 45 min` el ocio requiere haberlo hecho — RN-12.)
+2. El usuario registra entre `min_tareas` y `max_tareas` (por defecto 3–5) tareas, asignando categoría (`EMPRESA`, `PROYECTO`, `HABITO`), método de validación (`FOCUS_TIMER`, `FOTO`, `UBICACION`, `CONFIRMACION`), y marcando al menos una como requerida para el ocio. Las tareas `EMPRESA` pueden llevar hora límite y criticidad.
+3. La capa nativa valida cantidad y coherencia (ej. `FOCUS_TIMER` exige minutos > 0; `UBICACION` exige zona).
+4. Al llegar la hora límite nocturna la lista queda sellada (RN-08).
 
-Postcondiciones: El motor de reglas opera bajo el perfil horario y geográfico configurado.
+**Flujos Alternativos:**
+- **FA-01 (No completada antes de la hora límite):** El día lógico siguiente inicia en modo estricto (RF-05): entretenimiento bloqueado hasta registrar la lista, sin ventana de ocio antes de `TARDE_NOCHE` y Focus Timer en rigor `REINICIAR`.
+- **FA-02 (Edición posterior):** Antes de la hora límite la lista es editable libremente; después solo se puede añadir o posponer según RN-08.
 
-CU-02: Registrar Prioridades del Día Siguiente (Check-in Nocturno)
-Módulo: Planificación Nocturna
+**Postcondiciones:** Queda generada la lista de condiciones obligatorias del día lógico siguiente.
 
-Actor: Usuario / Sistema
+## CU-03: Ejecutar Rutina Matutina Base
+**Módulo:** Rutina Matutina y Gatekeeper · **Actor:** Usuario / Sistema
 
-Precondiciones: Existe un perfil activo con una hora límite nocturna configurada (máximo 11:00 p. m.).
+**Precondiciones:** Inicio del día lógico según el perfil efectivo.
 
-Disparador: Alerta programada antes de la hora límite nocturna (ej. 10:15 p. m.) o apertura manual de la lista de planificación.
+**Disparador:** El usuario abre la app (o la pantalla de bloqueo lo dirige a la rutina). No se requiere detectar el "primer desbloqueo": la regla `RUTINA_PENDIENTE` rige desde el inicio del día lógico.
 
-Flujo Principal:
+**Flujo Principal:**
+1. El sistema muestra los pasos de rutina del perfil (ej. agua, estiramiento, baño, organizar espacio).
+2. El usuario ejecuta cada paso y solicita su validación.
+3. El sistema verifica cada paso según su método (temporizador corto, foto en vivo con luminancia suficiente, confirmación).
+4. Al completar todos los pasos, la fase del día pasa a `PRODUCTIVA`.
 
-El sistema bloquea temporalmente las apps de entretenimiento y despliega el formulario de compromiso para el día siguiente.
+**Flujos Alternativos:**
+- **FA-01 (Baja luminosidad al tomar foto):** El sistema solicita encender una luz; si persiste, el paso queda `PENDIENTE_VALIDACION_TECNICA` con reintento a partir de una hora configurable (ej. 06:30). No bloquea la fase productiva, pero cuenta como requisito para el ocio hasta completarse o aplicar RN-09.
 
-El usuario registra entre 3 y 5 tareas prioritarias, asignando a cada una su categoría (Empresa/Prácticas, Proyecto Personal, Hábito/Hogar).
+**Postcondiciones:** La rutina queda registrada en `registro_rutina` y se habilita la gestión de tareas del día.
 
-Para cada tarea, el usuario define el método de validación anti-trampa (Focus Timer, Foto/Luz natural, Ubicación GPS/Wi-Fi o Confirmación con evidencia).
+## CU-04: Validar Cumplimiento de Tarea mediante Focus Timer Vinculado
+**Módulo:** Validación Anti-Trampa y Productividad · **Actor:** Usuario / Sistema
 
-El sistema valida que exista al menos una tarea prioritaria registrada y bloquea la lista para el inicio del día siguiente.
+**Precondiciones:** Existe una tarea con `tipo_validacion = FOCUS_TIMER`, `minutos_requeridos > 0` y (opcional) lista blanca de apps.
 
-Flujos Alternativos:
+**Disparador:** El usuario inicia una sesión sobre una tarea específica.
 
-FA-01 (No completada antes de las 11:00 p. m.): Si llega la hora de dormir sin registrar la lista, el sistema inicia la jornada siguiente en Modo Estricto, impidiendo cualquier desbloqueo matutino hasta completar la planificación del día.
+**Flujo Principal:**
+1. El sistema crea una sesión `ACTIVA`, abre un intervalo persistido y muestra una notificación con el cronómetro.
+2. El usuario trabaja (pantalla apagada o usando solo apps de la lista blanca, la lista dura o `TRABAJO`).
+3. Cuando `segundos_validos ≥ minutos_requeridos × 60`, la sesión pasa a `LISTA_PARA_CIERRE` y se habilita el cierre con nota breve.
+4. Al cerrar, la sesión pasa a `COMPLETADA` y la tarea a `VERIFICADA`.
 
-Postcondiciones: Queda generada la lista de condiciones obligatorias para el día siguiente.
+**Flujos Alternativos:**
+- **FA-01 (Apertura de app no permitida):** Se bloquea la app; la sesión pasa a `PAUSADA_POR_APP` (rigor `PAUSAR`) o el acumulado se reinicia (rigor `REINICIAR`). Al volver a una app permitida, regresa a `ACTIVA`.
+- **FA-02 (Muerte del proceso):** Al reiniciarse, el sistema reconstruye la sesión desde los intervalos persistidos. Si pasan más de 30 min sin poder retomarla, pasa a `ABANDONADA`.
+- **FA-03 (Cancelación):** El usuario cancela; la sesión pasa a `CANCELADA` y la tarea vuelve a `PENDIENTE` (el tiempo acumulado se conserva en el historial pero no se suma a otra sesión).
 
-CU-03: Ejecutar Rutina Matutina Base
-Módulo: Rutina Matutina y Gatekeeper
+**Postcondiciones:** La tarea queda validada con tiempo real de concentración invertido.
 
-Actor: Usuario / Sistema
+## CU-05: Validar Cumplimiento y Contexto por Ubicación (Wi-Fi / Geofencing)
+**Módulo:** Motor Contextual y Ubicación · **Actor:** Sistema / Usuario
 
-Precondiciones: Inicio de la jornada según el perfil activo (ej. 4:00 a. m.) y bloqueo preventivo de aplicaciones de entretenimiento activo.
+**Precondiciones:** Zonas y redes Wi-Fi configuradas (CU-01); permiso de ubicación (incluida en segundo plano) concedido.
 
-Disparador: Primer desbloqueo del dispositivo en la mañana.
+**Disparador:** Conexión/desconexión de una red Wi-Fi registrada (señal primaria) o evento de geocerca ENTER/EXIT (señal secundaria).
 
-Flujo Principal:
+**Flujo Principal:**
+1. El sistema detecta la transición y deriva el contexto: `CASA`, `EMPRESA`, `TRANSITO` (salió de una zona conocida durante `MANANA`/`JORNADA`/regreso y aún no entra a otra) o `DESCONOCIDO`.
+2. Registra la transición en auditoría y reevalúa las reglas.
+3. Al intentar completar una tarea `UBICACION`, obtiene una ubicación actual (timeout 15 s) o usa el SSID conectado, y compara con la zona requerida.
+4. Si coincide, la tarea pasa a `VERIFICADA`.
 
-El sistema mantiene bloqueadas todas las aplicaciones de entretenimiento y muestra la secuencia de hábitos biológicos matutinos (tomar agua, estiramiento, bañarse, organizar espacio/cama).
+**Flujos Alternativos:**
+- **FA-01 (Fuera de zona):** Se rechaza la validación indicando la zona requerida.
+- **FA-02 (Sin señal / timeout):** Aplica RN-06: `PENDIENTE_VALIDACION_TECNICA` con reintento.
+- **FA-03 (Ubicación simulada):** Se rechaza y se registra evento `MANIPULACION`.
 
-El usuario ejecuta cada hábito en orden y solicita su validación.
+**Postcondiciones:** El contexto refleja la ubicación real y las tareas georreferenciadas quedan verificadas.
 
-El sistema verifica cada paso según su regla (temporizador corto de estiramiento, captura visual con luz suficiente para cama/espacio, confirmación de secuencia).
+## CU-06: Supervisar Obligaciones de Empresa / Prácticas en Uso Neutro
+**Módulo:** Guardián de Obligaciones Laborales · **Actor:** Sistema / Usuario
 
-Al completar todos los hábitos base, el sistema cambia el estado del día a Fase Productiva Habilitada.
+**Precondiciones:** Existen tareas `EMPRESA` en estado `PENDIENTE` o `EN_PROGRESO`.
 
-Flujos Alternativos:
+**Disparador:** El usuario usa apps no bloqueadas (`NEUTRA`, `APRENDIZAJE`) durante `JORNADA` o `TARDE_NOCHE`.
 
-FA-01 (Baja luminosidad al tomar foto): Si no hay suficiente luz natural o artificial para validar la foto (ej. 4:15 a. m.), el sistema solicita encender linterna/luz o pospone la captura visual hasta que exista luz natural, manteniendo el seguimiento pendiente sin bloquear el avance laboral.
+**Flujo Principal:**
+1. El sistema verifica que haya obligaciones pendientes y que haya pasado el intervalo anti-fatiga desde el último recordatorio de esa tarea.
+2. Muestra el aviso: "Tienes pendiente [Tarea]. ¿Ya la completaste?".
+3. El usuario selecciona *Sí, ya quedó* y completa la validación correspondiente a su método.
+4. El sistema actualiza la tarea y detiene los recordatorios sobre ella.
 
-Postcondiciones: La rutina matutina queda registrada como cumplida y se habilita la gestión de tareas del día.
+**Flujos Alternativos:**
+- **FA-01 (Aún no):** Ofrece iniciar Focus Timer (CU-04) o reprograma tras el intervalo anti-fatiga.
+- **FA-02 (Tarea crítica vencida):** Si una tarea con `es_critica = 1` supera su `hora_limite`, pasa a `VENCIDA` y bloquea el entretenimiento hasta resolverla (se puede verificar tarde; queda marcada como tardía).
 
-CU-04: Validar Cumplimiento de Tarea mediante Focus Timer Vinculado
-Módulo: Validación Anti-Trampa y Productividad
+**Postcondiciones:** Las responsabilidades laborales mantienen prioridad visible. Cada recordatorio y respuesta queda en `recordatorios_obligacion`.
 
-Actor: Usuario / Sistema
+## CU-07: Desbloquear Aplicaciones de Entretenimiento
+**Módulo:** Gatekeeper y Control de Acceso · **Actor:** Usuario / Sistema
 
-Precondiciones: Existe una tarea pendiente con regla de validación por tiempo mínimo de concentración.
+**Precondiciones:** Ninguna; el caso se ejecuta en cada intento de apertura.
 
-Disparador: El usuario inicia una sesión de trabajo/estudio sobre una tarea específica.
+**Disparador:** El usuario abre una app clasificada como `ENTRETENIMIENTO`.
 
-Flujo Principal:
+**Flujo Principal:**
+1. El servicio de accesibilidad detecta la app en primer plano.
+2. El motor de reglas evalúa el snapshot del día según `flujo_estado/precedencia-reglas.md`.
+3. Si hay una concesión vigente, permite el acceso sin reto.
+4. Si todas las condiciones se cumplen y no hay concesión, redirige al reto de inglés (CU-08) si está habilitado, o crea una concesión directa.
 
-El sistema inicia un temporizador con la duración exigida (ej. 25 o 45 minutos) y monitorea la aplicación en primer plano.
+**Flujos Alternativos:**
+- **FA-01 (Condiciones incompletas):** Muestra la pantalla nativa de bloqueo con **todos** los motivos incumplidos y un acceso directo para resolver cada uno.
 
-El usuario trabaja en la tarea (con pantalla apagada o usando únicamente las apps permitidas para esa actividad).
+**Postcondiciones:** El acceso al entretenimiento ocurre solo como recompensa y queda registrado como concesión.
 
-Al cumplirse el tiempo mínimo requerido, el sistema habilita el botón de finalización y solicita una nota breve de cierre.
+## CU-08: Resolver Reto Interactivo de Inglés para Acceso
+**Módulo:** Micro-Aprendizaje de Inglés · **Actor:** Usuario / Sistema
 
-El sistema marca la tarea como Verificada.
+**Precondiciones:** El Gatekeeper devolvió `PEDIR_RETO` (CU-07), o el usuario está en contexto `TRANSITO` con práctica habilitada (en ese caso el reto no genera concesión).
 
-Flujos Alternativos:
+**Disparador:** Intento de apertura de entretenimiento o inicio de bloque de práctica.
 
-FA-01 (Apertura de app no permitida): Si el usuario abre una app de entretenimiento o fuera de la lista blanca durante la sesión, el sistema interrumpe el acceso, pausa (o reinicia, según nivel de rigor) el temporizador y muestra una alerta de enfoque.
+**Flujo Principal:**
+1. La capa nativa selecciona un término según repetición espaciada y nivel del usuario, y devuelve el reto sin la respuesta.
+2. La UI presenta el reto en la modalidad preferida (`SELECCION`, `ESCRITURA` o `VOZ`).
+3. El usuario responde; la capa nativa evalúa la respuesta (normalizada; tolerancia de 1 carácter en escritura; transcripción en voz).
+4. Si acierta, se registra el intento y se crea una concesión de ocio (RN-10).
 
-Postcondiciones: La tarea queda validada con tiempo real de concentración invertido.
+**Flujos Alternativos:**
+- **FA-01 (Ruido o sin micrófono / sin reconocimiento offline):** Cambia a `ESCRITURA` o `SELECCION`. La modalidad `VOZ` se oculta si no hay reconocimiento de voz offline disponible.
+- **FA-02 (Respuesta incorrecta):** Muestra pista y permite un segundo intento. Si falla de nuevo, muestra la respuesta correcta y presenta un **reto nuevo en `SELECCION`**. Nunca se concede acceso sin acertar ni se entra en un bucle sin salida.
 
-CU-05: Validar Cumplimiento y Contexto por Ubicación (Geofencing / Wi-Fi)
-Módulo: Motor Contextual y Ubicación
+**Postcondiciones:** Se actualiza el progreso del término y el historial (`intentos_reto`).
 
-Actor: Sistema / Usuario
+## CU-09: Detectar Contenido Explícito en Pantalla y Aplicar Sistema de Strikes
+**Módulo:** Protección Visual y Bienestar Mental · **Actor:** Sistema (servicio de accesibilidad)
 
-Precondiciones: Zonas geográficas (Zona Casa, Zona Empresa) y redes Wi-Fi configuradas en CU-01.
+**Precondiciones:** Servicio de accesibilidad activo con capacidad de captura (`canTakeScreenshot`).
 
-Disparador: Evento de entrada (ENTER) o salida (EXIT) de una geocerca, o cambio de red Wi-Fi.
+**Disparador:** Pantalla encendida con una app marcada como de riesgo visual en primer plano.
 
-Flujo Principal:
+**Flujo Principal:**
+1. El servicio captura la pantalla cada ≤ 1,5 s, descarta frames sin cambios y procesa los demás con el modelo local de desnudez/contenido sexual.
+2. Si la puntuación supera el umbral configurado, descarta el frame, fuerza la salida (HOME) en ≤ 1 s y registra el strike.
+3. Muestra advertencia (Strike 1/3 o 2/3).
+4. Al Strike 3, bloquea toda la categoría `ENTRETENIMIENTO` y la app infractora durante el enfriamiento configurado (20–40 min).
 
-El sistema detecta la transición de ubicación del usuario (ej. salida de Zona Casa hacia Modo Tránsito, o entrada a Zona Empresa).
+**Flujos Alternativos:**
+- **FA-01 (Reincidencia tras enfriamiento):** En el siguiente ciclo del mismo día lógico, la primera detección aplica bloqueo extendido hasta el fin del día lógico.
+- **FA-02 (Falso positivo):** El usuario puede reportarlo desde la advertencia; se marca para ajustar el umbral, pero el strike no se revierte.
+- **FA-03 (Ventana protegida / captura fallida):** Si la captura falla (ej. `FLAG_SECURE`), se ignora sin strike y se registra la métrica.
 
-Actualiza automáticamente el contexto activo del usuario y ajusta las reglas de bloqueo permitidas para ese entorno.
+**Postcondiciones:** Se interrumpe la exposición, solo se persiste el evento estructurado (nunca la imagen) y se aplica la sanción.
 
-Cuando el usuario intenta marcar como completada una tarea vinculada a ubicación (ej. asistencia puntual o actividad presencial en empresa), el sistema comprueba que ubicacion_actual coincida con la zona exigida.
+## CU-10: Consultar Métricas de Conciencia e Impacto del Tiempo
+**Módulo:** Analítica y Seguimiento Personal · **Actor:** Usuario
 
-Al cumplirse la condición geográfica, autoriza el cierre de la tarea.
+**Precondiciones:** Existen registros en la base local.
 
-Flujos Alternativos:
+**Disparador:** El usuario abre estadísticas o la revisión semanal.
 
-FA-01 (Intento de validación fuera de zona): Si el usuario intenta marcar la tarea desde una ubicación distinta a la configurada, el sistema rechaza la validación e indica que debe encontrarse en la zona requerida.
+**Flujo Principal:**
+1. El sistema consulta la base local (no la nube): `resumen_jornada`, sesiones de foco, intentos de reto, strikes, eventos de auditoría y tiempo en entretenimiento (estadísticas de uso del SO).
+2. Presenta indicadores de alto impacto vs. entretenimiento, días limpios y manipulaciones.
+3. El usuario identifica patrones para ajustar su perfil (CU-01).
 
-Postcondiciones: El estado contextual se mantiene sincronizado con la ubicación real del usuario y las tareas georreferenciadas quedan verificadas.
+**Flujos Alternativos:**
+- **FA-01 (Sin datos suficientes):** Muestra una vista guía con los indicadores que se medirán al cerrar el primer día lógico.
 
-CU-06: Supervisar Obligaciones de Empresa / Prácticas en Uso Neutro
-Módulo: Guardián de Obligaciones Laborales
+**Postcondiciones:** El usuario obtiene retroalimentación objetiva sobre su tiempo.
 
-Actor: Sistema / Usuario
+## CU-11: Registrar Obligación Ad-Hoc
+**Módulo:** Planificación / Guardián de Obligaciones · **Actor:** Usuario
 
-Precondiciones: Existen tareas marcadas en categoría Empresa / Prácticas con estado Pendiente o En progreso.
+**Precondiciones:** Día lógico en curso.
 
-Disparador: El usuario interactúa con el teléfono en aplicaciones neutras o no bloqueadas (mensajería, navegador, utilidades) durante una ventana activa.
+**Disparador:** El usuario recibe una nueva obligación durante el día (ej. asignación del jefe).
 
-Flujo Principal:
+**Flujo Principal:**
+1. El usuario crea la tarea con categoría, método de validación, hora límite opcional y criticidad.
+2. La tarea se registra con `origen = AD_HOC` en el día lógico actual.
+3. Si es `EMPRESA`, entra en el ciclo de recordatorios (CU-06).
 
-El sistema detecta actividad en pantalla fuera de las apps de entretenimiento y verifica si hay obligaciones laborales pendientes.
+**Flujos Alternativos:**
+- **FA-01 (Intento de eliminar tareas):** No está permitido eliminar tareas del día (RN-08); solo posponer según cupo.
 
-Respetando el intervalo anti-fatiga configurado, despliega un aviso contextual: "Tienes pendiente [Tarea de Empresa]. ¿Ya la completaste?".
+**Postcondiciones:** La obligación forma parte de las condiciones del día.
 
-El usuario selecciona Sí, ya quedó y completa la validación correspondiente (nota de avance o timer).
+## CU-12: Onboarding de Permisos y Recuperación de Protección Degradada
+**Módulo:** Plataforma / Permisos · **Actor:** Usuario / Sistema
 
-El sistema actualiza el estado de la obligación laboral y detiene los recordatorios sobre esa tarea.
+**Precondiciones:** Primera ejecución, activación de un módulo nuevo, o permiso crítico revocado.
 
-Flujos Alternativos:
+**Disparador:** Inicio de la app o evento de permiso revocado / servicio detenido.
 
-FA-01 (Tarea aún en progreso): El usuario selecciona Aún no. El sistema ofrece iniciar un Focus Timer (CU-04) o reprograma el siguiente recordatorio tras un intervalo definido.
+**Flujo Principal:**
+1. El sistema muestra el estado de cada permiso requerido por los módulos activos.
+2. Guía paso a paso: permitir "ajustes restringidos" (APK instalado fuera de Play Store, Android 13+), activar el servicio de accesibilidad, notificaciones, exclusión de optimización de batería e inicio automático según fabricante.
+3. Al conceder cada permiso, el estado se actualiza.
 
-FA-02 (Tarea crítica vencida): Si una tarea laboral supera su hora límite sin completarse, el sistema bloquea el acceso a cualquier app de entretenimiento hasta su resolución.
+**Flujos Alternativos:**
+- **FA-01 (Protección degradada):** Un chequeo periódico detecta el servicio desactivado o un permiso revocado; notifica con alta prioridad, registra un evento `MANIPULACION` (RN-11) y muestra la guía de recuperación.
 
-Postcondiciones: Las responsabilidades laborales mantienen prioridad visible incluso durante el uso cotidiano del teléfono.
-
-CU-07: Desbloquear Aplicaciones de Entretenimiento
-Módulo: Gatekeeper y Control de Acceso
-
-Actor: Usuario / Sistema
-
-Precondiciones: Rutina matutina completada (CU-03), tareas prioritarias del día verificadas (CU-04 / CU-05), sin obligaciones laborales críticas atrasadas (CU-06) y horario dentro de la ventana permitida (CU-01).
-
-Disparador: El usuario intenta abrir una aplicación clasificada como Entretenimiento.
-
-Flujo Principal:
-
-El sistema intercepta la apertura de la aplicación y evalúa todas las condiciones previas (rutina, tareas, ubicación y horario).
-
-Al comprobar que todas las condiciones están en TRUE, el sistema redirige al reto de inglés (CU-08) si está habilitado, o concede el acceso directo.
-
-Habilita el uso de la aplicación dentro del tiempo o ventana horaria permitida.
-
-Flujos Alternativos:
-
-FA-01 (Condiciones incompletas): Si falta alguna tarea o rutina, el sistema bloquea la apertura y muestra una pantalla resumen con los requisitos pendientes y un acceso directo para completarlos.
-
-Postcondiciones: El acceso al entretenimiento ocurre únicamente como recompensa tras cumplir las prioridades del día.
-
-CU-08: Resolver Reto Interactivo de Inglés para Acceso
-Módulo: Micro-Aprendizaje de Inglés
-
-Actor: Usuario / Sistema
-
-Precondiciones: El usuario cumple las condiciones base de desbloqueo (CU-07) o se encuentra en Modo Tránsito con retos habilitados.
-
-Disparador: Solicitud de apertura de una aplicación de entretenimiento o inicio de bloque de práctica.
-
-Flujo Principal:
-
-El sistema selecciona una palabra, expresión o frase acorde al nivel y contexto del usuario (tecnología, trabajo, uso diario).
-
-Presenta el reto interactivo (pronunciación por voz mediante reconocimiento de habla, escritura activa o completar frase en contexto).
-
-El usuario responde al reto y el sistema evalúa la precisión de la respuesta.
-
-Al superar el reto, el sistema registra el progreso en el banco de vocabulario y libera el acceso a la aplicación solicitada.
-
-Flujos Alternativos:
-
-FA-01 (Entorno ruidoso o sin micrófono): El usuario cambia la modalidad de Voz a Escritura o Selección contextual para completar el reto sin depender del audio.
-
-FA-02 (Respuesta incorrecta): El sistema muestra la pronunciación/escritura correcta, ofrece una pista y presenta un segundo intento antes de conceder el paso.
-
-Postcondiciones: Se refuerza el vocabulario activo en inglés antes de cada sesión de ocio y se actualiza el historial de aprendizaje.
-
-CU-09: Detectar Contenido Explícito en Pantalla y Aplicar Sistema de Strikes
-Módulo: Protección Visual y Bienestar Mental
-
-Actor: Sistema (Servicio en segundo plano)
-
-Precondiciones: Servicio de análisis visual activo y permisos de captura de pantalla concedidos.
-
-Disparador: Uso activo de cualquier aplicación en el dispositivo (navegadores, redes sociales, mensajería, etc.).
-
-Flujo Principal:
-
-El servicio en segundo plano muestrea periódicamente fotogramas de la pantalla y los procesa mediante un modelo local de detección de contenido explícito/morboso (desnudez, zonas íntimas o contenido sexual).
-
-Al detectar contenido que supera el umbral de probabilidad configurado, el sistema fuerza inmediatamente la salida de la aplicación (regreso a pantalla de inicio o pantalla de bloqueo).
-
-Incrementa el contador diario de advertencias (strikes = strikes + 1) y muestra una alerta de advertencia (Strike 1/3 o Strike 2/3) recordando el propósito de bienestar mental.
-
-Al alcanzar el Strike 3, el sistema bloquea completamente la aplicación infractora durante un periodo de enfriamiento configurado (entre 20 y 40 minutos).
-
-Flujos Alternativos:
-
-FA-01 (Reincidencia tras enfriamiento): Si tras cumplirse los 20–40 minutos el usuario vuelve a incurrir en una detección en la misma jornada, el sistema aplica un bloqueo extendido por el resto del bloque horario.
-
-Postcondiciones: Se interrumpe la exposición a contenido explícito en tiempo real, se registra el evento en las métricas de control y se aplica la sanción temporal correspondiente.
-
-CU-10: Consultar Métricas de Conciencia e Impacto del Tiempo
-Módulo: Analítica y Seguimiento Personal
-
-Actor: Usuario
-
-Precondiciones: Existen registros históricos de jornadas, tareas verificadas, sesiones de foco o advertencias.
-
-Disparador: El usuario abre la sección de estadísticas o revisión semanal de la aplicación.
-
-Flujo Principal:
-
-El sistema consolida los datos de cumplimiento de rutina matutina, porcentaje de tareas prioritarias verificadas, horas reales de Focus Timer, palabras de inglés dominadas y días libres de advertencias visuales.
-
-Presenta indicadores claros comparando el tiempo invertido en alto impacto vs. tiempo en entretenimiento.
-
-El usuario identifica patrones de dispersión o franjas horarias de mayor rendimiento para ajustar su perfil híbrido (CU-01).
-
-Flujos Alternativos:
-
-FA-01 (Sin datos suficientes): Si es el primer día de uso, el sistema muestra una vista guía explicando qué indicadores se medirán al cerrar la jornada.
-
-Postcondiciones: El usuario obtiene retroalimentación objetiva sobre la calidad e impacto de su tiempo.
+**Postcondiciones:** Los módulos activos tienen los permisos que necesitan, o el usuario sabe exactamente qué falta.
