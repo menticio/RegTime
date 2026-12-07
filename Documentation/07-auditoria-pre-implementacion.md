@@ -389,3 +389,21 @@ Banco semilla (JSON en assets, ~300 términos de tecnología/trabajo) → `retos
 5. **Modelo de datos / DDL**: aplicar §3.1 (tablas y columnas), enums de §1.1 y §3.2, `INTEGER` para timestamps, `version/synced_version/deleted_at`, índices y CHECKs.
 6. **Flujos de estado**: separar estados de tarea vs sesión; sacar `RETO_INGLES_DESBLOQUEO` de los estados del día; separar contexto geográfico de franja horaria.
 7. **Contrato**: reemplazar `06 §2` por §3.5 de este documento; `06 §3` por §4.
+
+---
+
+## 6. Estado de aplicación de las correcciones
+
+| Corrección | Documento actualizado | Estado |
+|---|---|---|
+| Nombres de archivo normalizados (kebab-case, sin `:` ni espacios) | todo `Documentation/` | ✅ Aplicado |
+| Glosario, día lógico, RN-07…RN-12, RNF-09/10, RF-15/16, minSdk 30 | `04-srs.md` | ✅ Aplicado |
+| C-02, C-03, C-04, A-03…A-11; CU-11 y CU-12 | `02-casos-de-uso.md` | ✅ Aplicado |
+| Estado derivado, monitor único, BlockActivity nativa, sync en Kotlin | `03-arquitectura-alto-nivel.md` | ✅ Aplicado |
+| ADR-002 push-only, ADR-003 takeScreenshot, ADR-004 Supabase, ADR-005 cupo | `ADR/ADR-002…005` | ✅ Aplicado |
+| ADR-006 AccessibilityService, ADR-007 Gatekeeper puro | `ADR/ADR-006`, `ADR/ADR-007` | ✅ Aplicado |
+| Convenciones, catálogo de entidades, estados | `05-modelo-de-datos.md` | ✅ Aplicado |
+| Enums, timestamps, versionado, CHECKs, índices + 12 tablas nuevas | `sql/DDL.sql` (validado en SQLite 3.46) | ✅ Aplicado |
+| Precedencia canónica, fase derivada, tarea vs sesión, contexto vs franja, ciclos de strikes | `flujo_estado/*` | ✅ Aplicado |
+| Contrato tipado y plan por fases | `06-estructura-y-contrato-rn-kotlin.md` | ✅ Aplicado |
+| Medir latencia, supervivencia y rendimiento del modelo en el teléfono real | ADR-003 / ADR-006 | ⏳ Pendiente (Fase 0) |
