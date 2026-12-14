@@ -76,5 +76,10 @@
           android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
           android:value="Cronómetro de una sesión de concentración elegida por el usuario" />
       </service>
+
+      <!-- CU-06: respuestas rápidas de los recordatorios de obligaciones. -->
+      <receiver
+        android:name=".platform.recordatorio.RecordatorioReceiver"
+        android:exported="false" />
     </application>
 </manifest>

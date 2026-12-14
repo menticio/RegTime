@@ -10,8 +10,12 @@ import com.regtime.data.db.entities.TipoEvento
 import com.regtime.data.repo.DaySnapshotRepository
 import com.regtime.domain.focus.FocusSessionManager
 import com.regtime.domain.gatekeeper.Accion
+import com.regtime.domain.gatekeeper.CategoriaApp
 import com.regtime.domain.gatekeeper.Decision
 import com.regtime.domain.gatekeeper.GatekeeperEngine
+import com.regtime.domain.gatekeeper.ReasonCode
+import com.regtime.domain.recordatorio.AvisoObligacion
+import com.regtime.domain.recordatorio.RecordatorioService
 
 /**
  * Orquesta una decisión de acceso (Documentation/03-arquitectura-alto-nivel.md §3.1):
@@ -22,6 +26,8 @@ class AccessPolicy(
     private val db: AppDatabase,
     private val repo: DaySnapshotRepository,
     private val focus: FocusSessionManager,
+    private val recordatorios: RecordatorioService? = null,
+    private val aviso: AvisoObligacion? = null,
 ) {
 
   suspend fun decidir(packageName: String): Decision {
@@ -70,6 +76,15 @@ class AccessPolicy(
     // Regla 2: la infracción pausa o reinicia la sesión; cualquier app permitida la reanuda.
     if (snapshot.focus != null) {
       if (decision.accion == Accion.PAUSAR_FOCUS_Y_BLOQUEAR) focus.alInfringir(packageName) else focus.alVolverAPermitida()
+    }
+    // CU-06: uso neutro (no lista dura) con obligaciones de empresa pendientes.
+    val categoria = snapshot.categorias[packageName] ?: CategoriaApp.NEUTRA
+    if (recordatorios != null &&
+        aviso != null &&
+        decision.accion == Accion.PERMITIR &&
+        decision.motivo == ReasonCode.SIN_RESTRICCION &&
+        (categoria == CategoriaApp.NEUTRA || categoria == CategoriaApp.APRENDIZAJE)) {
+      recordatorios.quizasRecordar(snapshot)?.let(aviso::mostrar)
     }
     return decision
   }
