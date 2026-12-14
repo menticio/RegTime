@@ -10,6 +10,7 @@ import com.regtime.data.db.entities.AppClasificadaEntity
 import com.regtime.data.db.entities.CategoriaTarea
 import com.regtime.data.db.entities.CheckinNocturnoEntity
 import com.regtime.data.db.entities.OrigenTarea
+import com.regtime.data.db.entities.OverridePerfilEntity
 import com.regtime.data.db.entities.PasoRutinaEntity
 import com.regtime.data.db.entities.PerfilEntity
 import com.regtime.data.db.entities.RegistroRutinaEntity
@@ -131,6 +132,39 @@ class DiaService(private val db: AppDatabase, private val repo: DaySnapshotRepos
       guardado
     }
   }
+
+  /**
+   * RF-01: fuerza un perfil para el día lógico actual. Caduca sola al terminar el día porque se
+   * guarda por fecha lógica. null = quitar el override.
+   */
+  suspend fun forzarPerfilHoy(perfilId: String?, motivo: String?) {
+    val dia = repo.resolverDia()
+    val ahora = dia.ahora.wallMs
+    db.withTransaction {
+      val previo = db.perfiles().overrideIncluyendoBorrado(dia.fecha)
+      if (perfilId == null) {
+        if (previo != null && previo.sync.deletedAt == null) {
+          db.perfiles().upsertOverride(previo.copy(sync = previo.sync.softDelete(ahora)))
+          repo.auditar(dia.ahora, dia.fecha, TipoEvento.PERFIL, "override_perfil", dia.fecha.toString(), previo.perfilId, null, "override quitado")
+        }
+        return@withTransaction
+      }
+      val perfil =
+          db.perfiles().porId(perfilId)?.takeIf { it.sync.deletedAt == null }
+              ?: throw ReglaException(ReglaException.NO_ENCONTRADO, "Perfil no encontrado")
+      db.perfiles()
+          .upsertOverride(
+              OverridePerfilEntity(
+                  fechaLogica = dia.fecha,
+                  perfilId = perfil.id,
+                  motivo = motivo?.trim()?.takeIf { it.isNotEmpty() },
+                  sync = previo?.sync?.touch(ahora)?.copy(deletedAt = null) ?: SyncMeta.new(ahora)))
+      repo.auditar(dia.ahora, dia.fecha, TipoEvento.PERFIL, "override_perfil", dia.fecha.toString(), dia.perfil.id, perfil.id, motivo)
+    }
+  }
+
+  /** Perfil forzado hoy, si lo hay. */
+  suspend fun perfilForzadoHoy(): String? = db.perfiles().override(repo.resolverDia().fecha)?.perfilId
 
   private fun validarPerfil(p: PerfilEntity) {
     if (p.nombre.isBlank()) throw ReglaException.validacion("El perfil necesita un nombre")
