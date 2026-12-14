@@ -3,6 +3,7 @@ import {Pressable, StatusBar, StyleSheet, Text, View} from 'react-native';
 import {colores} from './src/components/ui';
 import CheckInNocturnoScreen from './src/screens/CheckInNocturnoScreen';
 import ClasificarAppsScreen from './src/screens/ClasificarAppsScreen';
+import FocusTimerScreen from './src/screens/FocusTimerScreen';
 import HomeEstadoScreen from './src/screens/HomeEstadoScreen';
 import OnboardingPermisosScreen from './src/screens/OnboardingPermisosScreen';
 import PerfilScreen from './src/screens/PerfilScreen';
@@ -10,6 +11,7 @@ import RutinaMatutinaScreen from './src/screens/RutinaMatutinaScreen';
 
 const TABS = [
   {id: 'hoy', texto: 'Hoy'},
+  {id: 'focus', texto: 'Foco'},
   {id: 'rutina', texto: 'Rutina'},
   {id: 'checkin', texto: 'Check-in'},
   {id: 'apps', texto: 'Apps'},
@@ -19,7 +21,7 @@ const TABS = [
 
 type TabId = (typeof TABS)[number]['id'];
 
-/** Navegación por pestañas sin dependencias nativas extra (suficiente para la Fase 1). */
+/** Navegación por pestañas sin dependencias nativas extra (suficiente para el MVP). */
 export default function App() {
   const [tab, setTab] = useState<TabId>('hoy');
   const irA = (id: string) => setTab(id as TabId);
@@ -29,6 +31,7 @@ export default function App() {
       <StatusBar barStyle="light-content" />
       <View style={s.pantalla}>
         {tab === 'hoy' && <HomeEstadoScreen irA={irA} />}
+        {tab === 'focus' && <FocusTimerScreen />}
         {tab === 'rutina' && <RutinaMatutinaScreen />}
         {tab === 'checkin' && <CheckInNocturnoScreen />}
         {tab === 'apps' && <ClasificarAppsScreen />}

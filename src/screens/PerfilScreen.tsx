@@ -3,6 +3,7 @@ import {ScrollView, Switch} from 'react-native';
 import {Boton, Campo, Chip, Fila, MensajeError, Seccion, Texto, Titulo} from '../components/ui';
 import GuardModule, {type PerfilNativo} from '../native/NativeGuardModule';
 import {mensajeDeError} from '../native/errors';
+import {RIGOR_TEXTO} from '../native/types';
 import {diasDesdeMascara, LETRAS_DIAS, mascaraDesdeDias, normalizarHora} from '../utils/hora';
 import {estilosPantalla} from './estilos';
 
@@ -19,6 +20,7 @@ const CAMPOS_NUMERO: {clave: keyof PerfilNativo; etiqueta: string}[] = [
   {clave: 'minTareas', etiqueta: 'Mín. tareas'},
   {clave: 'maxTareas', etiqueta: 'Máx. tareas'},
   {clave: 'duracionConcesionMin', etiqueta: 'Concesión de ocio (min)'},
+  {clave: 'intervaloRecordatorioMin', etiqueta: 'Intervalo entre recordatorios (min)'},
   {clave: 'enfriamientoMinStrike3', etiqueta: 'Enfriamiento strike 3 (20–40 min)'},
 ];
 
@@ -27,12 +29,14 @@ export default function PerfilScreen() {
   const [actual, setActual] = useState<PerfilNativo | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [ok, setOk] = useState(false);
+  const [forzadoHoy, setForzadoHoy] = useState('');
 
   const cargar = useCallback(async () => {
     try {
       const lista = await GuardModule.listarPerfiles();
       setPerfiles(lista);
       setActual(prev => lista.find(p => p.id === prev?.id) ?? lista[0] ?? null);
+      setForzadoHoy(await GuardModule.getPerfilForzadoHoy());
     } catch (e) {
       setError(mensajeDeError(e));
     }
@@ -77,6 +81,16 @@ export default function PerfilScreen() {
     }
   };
 
+  const forzar = async (perfilId: string) => {
+    try {
+      await GuardModule.forzarPerfilHoy(perfilId, perfilId ? 'Elegido manualmente' : '');
+      setError(null);
+      setForzadoHoy(perfilId);
+    } catch (e) {
+      setError(mensajeDeError(e));
+    }
+  };
+
   const nuevoPerfil = () =>
     setActual({...actual, id: '', nombre: 'Nuevo perfil', diasSemana: 0, esPredeterminado: false});
 
@@ -112,6 +126,20 @@ export default function PerfilScreen() {
           <Campo key={clave} etiqueta={etiqueta} value={String(actual[clave])} onChangeText={v => set({[clave]: v})} />
         ))}
       </Seccion>
+      <Seccion titulo="Focus Timer">
+        <Texto tono="suave">Al abrir una app no permitida durante una sesión de foco:</Texto>
+        <Fila>
+          {Object.keys(RIGOR_TEXTO).map(r => (
+            <Chip key={r} texto={RIGOR_TEXTO[r]} activo={actual.rigorFocus === r} onPress={() => set({rigorFocus: r})} />
+          ))}
+        </Fila>
+        <Texto tono="suave">
+          {actual.rigorFocus === 'REINICIAR'
+            ? 'El tiempo acumulado vuelve a cero.'
+            : 'Se pausa y conserva el tiempo acumulado.'}{' '}
+          En modo estricto siempre se reinicia.
+        </Texto>
+      </Seccion>
       <Seccion titulo="Reglas">
         {CAMPOS_NUMERO.map(({clave, etiqueta}) => (
           <Campo
@@ -126,6 +154,19 @@ export default function PerfilScreen() {
       <MensajeError mensaje={error} />
       {ok && <Texto tono="bien">Perfil guardado</Texto>}
       <Boton titulo="Guardar perfil" onPress={guardar} />
+      {actual.id !== '' && (
+        <Seccion titulo="Solo por hoy">
+          {forzadoHoy === actual.id ? (
+            <>
+              <Texto tono="bien">Este perfil está forzado para el día lógico actual.</Texto>
+              <Boton titulo="Volver al perfil del calendario" variante="secundario" onPress={() => forzar('')} />
+            </>
+          ) : (
+            <Boton titulo="Usar este perfil hoy" variante="secundario" onPress={() => forzar(actual.id)} />
+          )}
+          <Texto tono="suave">El cambio caduca solo al terminar el día lógico.</Texto>
+        </Seccion>
+      )}
     </ScrollView>
   );
 }

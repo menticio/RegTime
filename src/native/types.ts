@@ -56,3 +56,22 @@ export const ESTADO_TEXTO: Record<string, string> = {
   POSPUESTA: 'Pospuesta',
   VENCIDA: 'Vencida',
 };
+
+export type TipoValidacionTarea = 'CONFIRMACION' | 'FOCUS_TIMER';
+
+/** Métodos de validación disponibles al crear tareas (UBICACION y FOTO llegan en las Fases 3–4). */
+export const VALIDACION_TAREA_TEXTO: Record<TipoValidacionTarea, string> = {
+  CONFIRMACION: 'Confirmación',
+  FOCUS_TIMER: 'Focus Timer',
+};
+
+export const ESTADO_SESION_TEXTO: Record<string, string> = {
+  ACTIVA: 'Enfocado',
+  PAUSADA_POR_APP: 'Pausada: abriste una app no permitida',
+  LISTA_PARA_CIERRE: 'Tiempo cumplido',
+};
+
+export const RIGOR_TEXTO: Record<string, string> = {
+  PAUSAR: 'Pausar',
+  REINICIAR: 'Reiniciar',
+};

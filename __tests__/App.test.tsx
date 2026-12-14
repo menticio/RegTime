@@ -29,6 +29,7 @@ jest.mock('../src/native/NativeGuardModule', () => ({
       }),
     ),
     getTareasHoy: jest.fn(() => Promise.resolve([])),
+    getFocus: jest.fn(() => Promise.resolve({sesionId: ''})),
   },
 }));
 
