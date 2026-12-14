@@ -16,6 +16,8 @@ CREATE TABLE perfiles_horarios (
   es_predeterminado INTEGER NOT NULL DEFAULT 0 CHECK (es_predeterminado IN (0, 1)),
   hora_despertar TEXT NOT NULL,                   -- '04:00'
   hora_limite_noche TEXT NOT NULL CHECK (hora_limite_noche <= '23:00'),
+  jornada_inicio TEXT,                            -- '08:00'; NULL = sin jornada (ej. fin de semana)
+  jornada_fin TEXT,                               -- '17:00'
   ventana_ocio_inicio TEXT,
   ventana_ocio_fin TEXT,
   min_tareas INTEGER NOT NULL DEFAULT 3,
@@ -31,7 +33,8 @@ CREATE TABLE perfiles_horarios (
   version INTEGER NOT NULL DEFAULT 1,
   synced_version INTEGER NOT NULL DEFAULT 0,
   deleted_at INTEGER,
-  CHECK (min_tareas >= 1 AND max_tareas >= min_tareas)
+  CHECK (min_tareas >= 1 AND max_tareas >= min_tareas),
+  CHECK ((jornada_inicio IS NULL) = (jornada_fin IS NULL))
 );
 
 CREATE TABLE zonas_contexto (

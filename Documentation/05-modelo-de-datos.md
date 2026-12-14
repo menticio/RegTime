@@ -15,7 +15,7 @@
 
 | Entidad | Propósito | Datos principales |
 |---|---|---|
-| `perfiles_horarios` | Perfiles híbridos | nombre, `dias_semana` (bitmask L=1…D=64), `es_predeterminado`, hora despertar, hora límite noche, ventana de ocio, `min_tareas`/`max_tareas`, `rigor_focus`, `intervalo_recordatorio_min`, `duracion_concesion_min`, `enfriamiento_min_strike3` (20–40), `retos_ingles_habilitados` |
+| `perfiles_horarios` | Perfiles híbridos | nombre, `dias_semana` (bitmask L=1…D=64), `es_predeterminado`, hora despertar, hora límite noche, jornada (inicio/fin, opcional), ventana de ocio, `min_tareas`/`max_tareas`, `rigor_focus`, `intervalo_recordatorio_min`, `duracion_concesion_min`, `enfriamiento_min_strike3` (20–40), `retos_ingles_habilitados` |
 | `override_perfil` | Perfil forzado para un día lógico (CU-01 FA-01) | `fecha_logica` (PK), perfil, motivo |
 | `zonas_contexto` | Zonas `CASA` / `EMPRESA` | nombre, tipo, latitud, longitud, radio |
 | `zonas_wifi` | Redes asociadas a una zona (varias por zona) | zona, ssid |
