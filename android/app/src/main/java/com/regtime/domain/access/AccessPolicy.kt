@@ -8,6 +8,7 @@ import com.regtime.data.db.entities.OrigenConcesion
 import com.regtime.data.db.entities.SyncMeta
 import com.regtime.data.db.entities.TipoEvento
 import com.regtime.data.repo.DaySnapshotRepository
+import com.regtime.domain.focus.FocusSessionManager
 import com.regtime.domain.gatekeeper.Accion
 import com.regtime.domain.gatekeeper.Decision
 import com.regtime.domain.gatekeeper.GatekeeperEngine
@@ -17,7 +18,11 @@ import com.regtime.domain.gatekeeper.GatekeeperEngine
  * snapshot → GatekeeperEngine → efectos persistentes (concesiones, revocaciones, auditoría).
  * Los efectos visuales (HOME + BlockActivity) los ejecuta el servicio de plataforma.
  */
-class AccessPolicy(private val db: AppDatabase, private val repo: DaySnapshotRepository) {
+class AccessPolicy(
+    private val db: AppDatabase,
+    private val repo: DaySnapshotRepository,
+    private val focus: FocusSessionManager,
+) {
 
   suspend fun decidir(packageName: String): Decision {
     val snapshot = repo.snapshot()
@@ -61,6 +66,10 @@ class AccessPolicy(private val db: AppDatabase, private val repo: DaySnapshotRep
               aEstado = decision.accion.name,
               motivo = decision.motivos.joinToString(","))
       Accion.PERMITIR -> Unit
+    }
+    // Regla 2: la infracción pausa o reinicia la sesión; cualquier app permitida la reanuda.
+    if (snapshot.focus != null) {
+      if (decision.accion == Accion.PAUSAR_FOCUS_Y_BLOQUEAR) focus.alInfringir(packageName) else focus.alVolverAPermitida()
     }
     return decision
   }

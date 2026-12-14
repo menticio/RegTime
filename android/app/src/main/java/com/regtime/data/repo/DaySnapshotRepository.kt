@@ -14,10 +14,12 @@ import com.regtime.data.db.entities.TipoEvento
 import com.regtime.domain.gatekeeper.Concesion
 import com.regtime.domain.gatekeeper.DaySnapshot
 import com.regtime.domain.gatekeeper.EstadoPaso
+import com.regtime.domain.gatekeeper.FocusActivo
 import com.regtime.domain.gatekeeper.PasoRutinaHecho
 import com.regtime.domain.gatekeeper.TareaHecho
 import java.time.LocalDate
 import java.time.LocalTime
+import org.json.JSONArray
 
 /** Día lógico resuelto en un instante: fecha, perfil efectivo y el instante mismo. */
 data class DiaResuelto(val ahora: TimePoint, val fecha: LocalDate, val perfil: PerfilEntity)
@@ -87,6 +89,11 @@ class DaySnapshotRepository(
           Concesion(it.id, it.packageName, Deadline(it.hasta, it.hastaElapsed, it.bootCount), it.revocadaEn != null)
         }
 
+    val focus =
+        db.focus().vivas().firstOrNull()?.let { sesion ->
+          FocusActivo(sesion.id, appsPermitidas(db.tareas().porId(sesion.tareaId)?.appsPermitidasJson))
+        }
+
     return DaySnapshot(
         ahora = ahora,
         fechaLogica = dia.fecha,
@@ -100,6 +107,7 @@ class DaySnapshotRepository(
         pasosRutina = pasos,
         tareas = tareas,
         concesiones = concesiones,
+        focus = focus,
         listaDura = listaDura(),
         categorias = db.apps().todas().associate { it.packageName to it.categoria },
     )
@@ -129,5 +137,14 @@ class DaySnapshotRepository(
                 motivo = motivo,
                 sync = SyncMeta.new(ahora.wallMs),
             ))
+  }
+
+  companion object {
+    /** apps_permitidas_json: arreglo JSON de package names (lista blanca de la tarea). */
+    fun appsPermitidas(json: String?): Set<String> {
+      if (json.isNullOrBlank()) return emptySet()
+      val arreglo = JSONArray(json)
+      return (0 until arreglo.length()).map { arreglo.getString(it) }.toSet()
+    }
   }
 }
