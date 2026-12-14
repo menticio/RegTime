@@ -5,13 +5,16 @@ import com.regtime.core.time.Clock
 import com.regtime.core.time.DayClock
 import com.regtime.core.time.Deadline
 import com.regtime.core.time.DiasSemana
+import com.regtime.core.time.Franja
 import com.regtime.core.time.TimePoint
 import com.regtime.data.db.AppDatabase
 import com.regtime.data.db.entities.EventoAuditoriaEntity
 import com.regtime.data.db.entities.PerfilEntity
 import com.regtime.data.db.entities.SyncMeta
 import com.regtime.data.db.entities.TipoEvento
+import com.regtime.domain.contexto.ContextTracker
 import com.regtime.domain.gatekeeper.Concesion
+import com.regtime.domain.gatekeeper.Contexto
 import com.regtime.domain.gatekeeper.DaySnapshot
 import com.regtime.domain.gatekeeper.EstadoPaso
 import com.regtime.domain.gatekeeper.FocusActivo
@@ -31,6 +34,8 @@ data class DiaResuelto(val ahora: TimePoint, val fecha: LocalDate, val perfil: P
 class DaySnapshotRepository(
     private val db: AppDatabase,
     private val clock: Clock,
+    /** Fase 3. Sin tracker el contexto es DESCONOCIDO (nunca se asume una zona, RN-03). */
+    private val contextTracker: ContextTracker? = null,
     private val listaDura: () -> Set<String>,
 ) {
 
@@ -94,6 +99,10 @@ class DaySnapshotRepository(
           FocusActivo(sesion.id, appsPermitidas(db.tareas().porId(sesion.tareaId)?.appsPermitidasJson))
         }
 
+    val contexto =
+        contextTracker?.contexto(ahora, dia.fecha, horario.jornadaInicio != null) { ms -> franjaEn(ahora, ms) }
+            ?: Contexto.DESCONOCIDO
+
     return DaySnapshot(
         ahora = ahora,
         fechaLogica = dia.fecha,
@@ -104,6 +113,7 @@ class DaySnapshotRepository(
         listaHoyRegistrada = checkinHoy != null,
         checkinEstaNocheHecho = db.checkins().para(dia.fecha.plusDays(1)) != null,
         retosHabilitados = dia.perfil.retosInglesHabilitados,
+        contexto = contexto,
         pasosRutina = pasos,
         tareas = tareas,
         concesiones = concesiones,
@@ -111,6 +121,12 @@ class DaySnapshotRepository(
         listaDura = listaDura(),
         categorias = db.apps().todas().associate { it.packageName to it.categoria },
     )
+  }
+
+  /** Franja horaria de otro instante, con el perfil efectivo de ese día lógico. */
+  private suspend fun franjaEn(ahora: TimePoint, wallMs: Long): Franja {
+    val dia = resolverDia(ahora.copy(wallMs = wallMs))
+    return DayClock.franja(DayClock.localDateTime(wallMs, ahora.zone).toLocalTime(), PerfilResolver.horario(dia.perfil))
   }
 
   suspend fun auditar(

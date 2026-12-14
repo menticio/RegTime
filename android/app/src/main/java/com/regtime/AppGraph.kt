@@ -4,6 +4,7 @@ import android.content.Context
 import com.regtime.data.db.AppDatabase
 import com.regtime.data.repo.DaySnapshotRepository
 import com.regtime.domain.access.AccessPolicy
+import com.regtime.domain.contexto.ContextTracker
 import com.regtime.domain.dia.DiaService
 import com.regtime.domain.focus.FocusSessionManager
 import com.regtime.domain.recordatorio.RecordatorioService
@@ -19,7 +20,8 @@ class AppGraph private constructor(context: Context) {
   val db: AppDatabase = AppDatabase.get(context)
   val clock = AndroidClock(context)
   val listaDura = HardAllowlist(context)
-  val snapshots = DaySnapshotRepository(db, clock) { listaDura.get() }
+  val contexto = ContextTracker(db)
+  val snapshots = DaySnapshotRepository(db, clock, contexto) { listaDura.get() }
   val dia = DiaService(db, snapshots)
   val focus = FocusSessionManager(db, snapshots, clock)
   val recordatorios = RecordatorioService(db, snapshots, dia)
