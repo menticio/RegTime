@@ -20,6 +20,7 @@ import java.util.concurrent.TimeUnit
 /**
  * Health-check cada 15 min (ADR-006, CU-12 FA-01, RN-11): si el servicio de accesibilidad se
  * desactiva, registra MANIPULACION (una vez por transición) y avisa con una notificación fija.
+ * También materializa las tareas vencidas.
  */
 class HealthCheckWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
@@ -58,6 +59,8 @@ class HealthCheckWorker(context: Context, params: WorkerParameters) : CoroutineW
       avisar(ctx, nm)
     }
     prefs.edit().putBoolean(KEY_ULTIMO_OK, ok).apply()
+    // Deja VENCIDA y auditada cualquier tarea que superó su hora límite (el motor ya lo deriva).
+    runCatching { AppGraph.get(ctx).dia.materializarVencidas() }
     return Result.success()
   }
 

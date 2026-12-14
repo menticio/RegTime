@@ -2,6 +2,7 @@ package com.regtime.platform.monitor
 
 import android.accessibilityservice.AccessibilityService
 import android.content.Intent
+import android.os.SystemClock
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import com.regtime.AppGraph
@@ -15,6 +16,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -22,19 +25,21 @@ import kotlinx.coroutines.withContext
  * Único detector de app en primer plano (ADR-006). Cada cambio de app pasa por
  * AccessPolicy → GatekeeperEngine; aquí solo se ejecutan los efectos visuales.
  *
- * Limitación conocida (Fase 1): si una concesión vence mientras la app sigue abierta, el bloqueo
- * llega en el siguiente cambio de app. La reevaluación periódica entra con la Fase 2.
+ * Además de cada cambio de app, la app en primer plano se reevalúa cada minuto: así una ventana que
+ * se cierra, una obligación que vence o el check-in requerido bloquean aunque no se cambie de app.
  */
 class GuardAccessibilityService : AccessibilityService() {
 
   private companion object {
     const val TAG = "GuardService"
+    const val REEVALUAR_MS = 60_000L
   }
 
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
   private lateinit var policy: AccessPolicy
   private var paqueteActual: String? = null
   private var evaluacion: Job? = null
+  private var reevaluacion: Job? = null
 
   override fun onServiceConnected() {
     super.onServiceConnected()
@@ -43,6 +48,15 @@ class GuardAccessibilityService : AccessibilityService() {
     scope.launch(Dispatchers.IO) { graph.snapshots.asegurarPerfilPorDefecto() }
     SpikeStore.setServiceConnected(this, true)
     SpikeStore.append(this, SpikeStore.TYPE_SERVICE_CONNECTED)
+    reevaluacion?.cancel()
+    reevaluacion =
+        scope.launch {
+          while (isActive) {
+            delay(REEVALUAR_MS)
+            val pkg = paqueteActual ?: continue
+            if (pkg != packageName) evaluar(pkg, SystemClock.uptimeMillis())
+          }
+        }
   }
 
   override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -59,7 +73,10 @@ class GuardAccessibilityService : AccessibilityService() {
     }
 
     // event.eventTime usa la misma base que uptimeMillis: sirve para medir la latencia completa.
-    val eventUptime = event.eventTime
+    evaluar(pkg, event.eventTime)
+  }
+
+  private fun evaluar(pkg: String, eventUptime: Long) {
     evaluacion?.cancel()
     evaluacion =
         scope.launch {
