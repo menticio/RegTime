@@ -1,0 +1,58 @@
+/** Tipos estrictos y textos de UI para los enums que el contrato transporta como string. */
+
+export type Fase = 'CHECKIN_PENDIENTE_ESTRICTO' | 'RUTINA_PENDIENTE' | 'PRODUCTIVA' | 'OCIO_DISPONIBLE';
+export type Franja = 'MANANA' | 'JORNADA' | 'TARDE_NOCHE' | 'DESCANSO';
+export type CategoriaApp = 'ENTRETENIMIENTO' | 'NEUTRA' | 'TRABAJO' | 'APRENDIZAJE';
+export type CategoriaTarea = 'EMPRESA' | 'PROYECTO' | 'HABITO';
+export type TipoValidacionPaso = 'TEMPORIZADOR' | 'FOTO' | 'CONFIRMACION';
+export type EstadoPaso = 'PENDIENTE' | 'COMPLETADO' | 'PENDIENTE_VALIDACION_TECNICA';
+
+export const FASE_TEXTO: Record<string, string> = {
+  CHECKIN_PENDIENTE_ESTRICTO: 'Modo estricto: falta la lista de hoy',
+  RUTINA_PENDIENTE: 'Rutina matutina pendiente',
+  PRODUCTIVA: 'Fase productiva',
+  OCIO_DISPONIBLE: 'Ocio disponible',
+};
+
+export const FRANJA_TEXTO: Record<string, string> = {
+  MANANA: 'Mañana',
+  JORNADA: 'Jornada',
+  TARDE_NOCHE: 'Tarde / noche',
+  DESCANSO: 'Descanso',
+};
+
+export const MOTIVO_TEXTO: Record<string, string> = {
+  ENFRIAMIENTO: 'Enfriamiento activo por strikes',
+  FOCUS: 'Sesión de foco en curso',
+  HORARIO_DESCANSO: 'Es horario de descanso',
+  CHECKIN_PENDIENTE: 'Registra primero la lista de hoy',
+  RUTINA_PENDIENTE: 'Completa tu rutina matutina',
+  OBLIGACION_VENCIDA: 'Tienes una obligación crítica vencida',
+  FUERA_DE_VENTANA: 'Fuera de tu ventana de ocio',
+  CONTEXTO_LABORAL: 'Estás en la empresa',
+  TAREAS_PENDIENTES: 'Faltan tareas requeridas para el ocio',
+  CHECKIN_REQUERIDO: 'Haz el check-in de esta noche',
+};
+
+export const CATEGORIA_APP_TEXTO: Record<CategoriaApp, string> = {
+  ENTRETENIMIENTO: 'Ocio',
+  NEUTRA: 'Neutra',
+  TRABAJO: 'Trabajo',
+  APRENDIZAJE: 'Aprender',
+};
+
+export const CATEGORIA_TAREA_TEXTO: Record<CategoriaTarea, string> = {
+  EMPRESA: 'Empresa',
+  PROYECTO: 'Proyecto',
+  HABITO: 'Hábito',
+};
+
+export const ESTADO_TEXTO: Record<string, string> = {
+  PENDIENTE: 'Pendiente',
+  EN_PROGRESO: 'En progreso',
+  VERIFICADA: 'Verificada',
+  COMPLETADO: 'Completado',
+  PENDIENTE_VALIDACION_TECNICA: 'Validación técnica',
+  POSPUESTA: 'Pospuesta',
+  VENCIDA: 'Vencida',
+};
