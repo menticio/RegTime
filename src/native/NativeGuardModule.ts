@@ -95,6 +95,29 @@ export type TareaNativa = {
   /** 'HH:MM' al crear; epoch ms como texto al leer; '' sin hora límite. */
   horaLimite: string;
   estado: string;
+  /** FOCUS_TIMER: minutos requeridos; 0 si no aplica. */
+  minutosRequeridos: number;
+  /** FOCUS_TIMER: lista blanca de package names. */
+  appsPermitidas: string[];
+  /** CHECKIN_NOCTURNO | AD_HOC ('' al crear). */
+  origen: string;
+  esTardia: boolean;
+  motivoPosposicion: string;
+};
+
+export type FocusNativo = {
+  /** '' si no hay sesión viva. */
+  sesionId: string;
+  tareaId: string;
+  tareaTitulo: string;
+  /** ACTIVA | PAUSADA_POR_APP | LISTA_PARA_CIERRE */
+  estado: string;
+  rigor: string;
+  segundosValidos: number;
+  segundosRequeridos: number;
+  /** Pausa manual (estado ACTIVA sin intervalo abierto). */
+  enPausa: boolean;
+  interrupciones: number;
 };
 
 export type SpikeLogEntry = {
@@ -129,10 +152,27 @@ export interface Spec extends TurboModule {
   /** alternativaTecnica: '' = validación directa; texto = alternativa completada (RN-06). */
   completarPasoRutina(pasoId: string, alternativaTecnica: string): Promise<string>;
 
-  // Check-in y tareas (CU-02)
+  /** RF-01: perfilId '' quita el override del día. */
+  forzarPerfilHoy(perfilId: string, motivo: string): Promise<void>;
+  /** '' si no hay perfil forzado hoy. */
+  getPerfilForzadoHoy(): Promise<string>;
+
+  // Check-in y tareas (CU-02, CU-11)
   registrarCheckin(tareas: TareaNativa[]): Promise<string>;
   getTareasHoy(): Promise<TareaNativa[]>;
   confirmarTarea(tareaId: string, nota: string): Promise<string>;
+  agregarTareaAdHoc(tarea: TareaNativa): Promise<TareaNativa>;
+  posponerTarea(tareaId: string, motivo: string): Promise<string>;
+  /** respuesta: SI | AUN_NO | POSPONER (CU-06). */
+  responderRecordatorio(tareaId: string, respuesta: string): Promise<string>;
+
+  // Focus Timer (CU-04)
+  getFocus(): Promise<FocusNativo>;
+  iniciarFocus(tareaId: string): Promise<FocusNativo>;
+  pausarFocus(): Promise<FocusNativo>;
+  reanudarFocus(): Promise<FocusNativo>;
+  cancelarFocus(): Promise<void>;
+  cerrarFocus(nota: string): Promise<string>;
 
   // Diagnóstico (Fase 0)
   getSpikeLog(limit: number): Promise<SpikeLogEntry[]>;

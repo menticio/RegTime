@@ -10,11 +10,13 @@ import com.regtime.data.db.entities.SyncMeta
 import com.regtime.data.db.entities.TareaEntity
 import com.regtime.data.db.entities.TipoValidacion
 import com.regtime.data.db.entities.TipoValidacionPaso
+import com.regtime.data.repo.DaySnapshotRepository
 import com.regtime.domain.dia.DiaService
 import com.regtime.domain.dia.EstadoDia
 import com.regtime.domain.dia.PasoNuevo
 import com.regtime.domain.dia.ReglaException
 import com.regtime.domain.dia.TareaNueva
+import com.regtime.domain.focus.FocusVista
 import java.time.LocalTime
 import java.time.format.DateTimeParseException
 
@@ -129,6 +131,24 @@ internal object Mappers {
         putBoolean("esCritica", t.esCritica)
         putString("horaLimite", t.horaLimite?.toString() ?: "")
         putString("estado", t.estado.name)
+        putInt("minutosRequeridos", t.minutosRequeridos ?: 0)
+        putArray("appsPermitidas", Arguments.fromList(DaySnapshotRepository.appsPermitidas(t.appsPermitidasJson).toList()))
+        putString("origen", t.origen.name)
+        putBoolean("esTardia", t.esTardia)
+        putString("motivoPosposicion", t.motivoPosposicion ?: "")
+      }
+
+  fun focus(v: FocusVista?): WritableMap =
+      Arguments.createMap().apply {
+        putString("sesionId", v?.sesion?.id ?: "")
+        putString("tareaId", v?.tarea?.id ?: "")
+        putString("tareaTitulo", v?.tarea?.titulo ?: "")
+        putString("estado", v?.sesion?.estado?.name ?: "")
+        putString("rigor", v?.sesion?.rigorAplicado?.name ?: "")
+        putDouble("segundosValidos", (v?.segundosValidos ?: 0L).toDouble())
+        putDouble("segundosRequeridos", (v?.segundosRequeridos ?: 0L).toDouble())
+        putBoolean("enPausa", v?.enPausa ?: false)
+        putInt("interrupciones", v?.sesion?.interrupcionesApp ?: 0)
       }
 
   fun tareaNueva(m: ReadableMap): TareaNueva =
@@ -139,5 +159,8 @@ internal object Mappers {
           requeridaParaOcio = m.getBoolean("requeridaParaOcio"),
           esCritica = m.getBoolean("esCritica"),
           horaLimite = hora(m.getString("horaLimite")),
+          minutosRequeridos = if (m.hasKey("minutosRequeridos")) m.getInt("minutosRequeridos").takeIf { it > 0 } else null,
+          appsPermitidas =
+              m.getArray("appsPermitidas")?.let { a -> (0 until a.size()).mapNotNull { a.getString(it) } } ?: emptyList(),
       )
 }

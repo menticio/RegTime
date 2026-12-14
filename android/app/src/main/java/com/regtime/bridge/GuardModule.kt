@@ -14,9 +14,12 @@ import com.facebook.react.module.annotations.ReactModule
 import com.regtime.AppGraph
 import com.regtime.bridge.specs.NativeGuardModuleSpec
 import com.regtime.core.id.Uuid7
+import com.regtime.data.db.entities.RespuestaRecordatorio
 import com.regtime.domain.dia.ReglaException
+import com.regtime.domain.focus.FocusVista
 import com.regtime.domain.gatekeeper.CategoriaApp
 import com.regtime.platform.diagnostics.SpikeStore
+import com.regtime.platform.focus.FocusForegroundService
 import com.regtime.platform.permissions.PermissionChecker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -26,7 +29,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Puente RN → Kotlin. Contrato: src/native/NativeGuardModule.ts.
- * Solo traduce tipos y errores; la lógica vive en DiaService / AccessPolicy.
+ * Solo traduce tipos y errores; la lógica vive en DiaService, FocusSessionManager y RecordatorioService.
  */
 @ReactModule(name = GuardModule.NAME)
 class GuardModule(private val reactContext: ReactApplicationContext) :
@@ -135,6 +138,14 @@ class GuardModule(private val reactContext: ReactApplicationContext) :
   override fun guardarPerfil(perfil: ReadableMap, promise: Promise) =
       run(promise) { Mappers.perfil(graph.dia.guardarPerfil(Mappers.perfil(perfil) { Uuid7.generate() })) }
 
+  override fun forzarPerfilHoy(perfilId: String, motivo: String, promise: Promise) =
+      run(promise) {
+        graph.dia.forzarPerfilHoy(perfilId.takeIf { it.isNotEmpty() }, motivo)
+        null
+      }
+
+  override fun getPerfilForzadoHoy(promise: Promise) = run(promise) { graph.dia.perfilForzadoHoy() ?: "" }
+
   // ---------- Rutina ----------
 
   override fun getPasosRutina(promise: Promise) =
@@ -167,6 +178,46 @@ class GuardModule(private val reactContext: ReactApplicationContext) :
 
   override fun confirmarTarea(tareaId: String, nota: String, promise: Promise) =
       run(promise) { graph.dia.confirmarTarea(tareaId, nota).name }
+
+  override fun agregarTareaAdHoc(tarea: ReadableMap, promise: Promise) =
+      run(promise) { Mappers.tarea(graph.dia.agregarTareaAdHoc(Mappers.tareaNueva(tarea))) }
+
+  override fun posponerTarea(tareaId: String, motivo: String, promise: Promise) =
+      run(promise) { graph.dia.posponerTarea(tareaId, motivo).name }
+
+  override fun responderRecordatorio(tareaId: String, respuesta: String, promise: Promise) =
+      run(promise) {
+        graph.recordatorios.responder(tareaId, Mappers.enumDe<RespuestaRecordatorio>(respuesta, "Respuesta")).name
+      }
+
+  // ---------- Focus Timer ----------
+
+  override fun getFocus(promise: Promise) = run(promise) { Mappers.focus(graph.focus.vista()) }
+
+  override fun iniciarFocus(tareaId: String, promise: Promise) = focus(promise) { graph.focus.iniciar(tareaId) }
+
+  override fun pausarFocus(promise: Promise) = focus(promise) { graph.focus.pausar() }
+
+  override fun reanudarFocus(promise: Promise) = focus(promise) { graph.focus.reanudar() }
+
+  override fun cancelarFocus(promise: Promise) =
+      focus(promise) {
+        graph.focus.cancelar()
+        null
+      }
+
+  override fun cerrarFocus(nota: String, promise: Promise) =
+      run(promise) {
+        graph.focus.cerrar(nota).name.also { FocusForegroundService.sincronizar(reactContext) }
+      }
+
+  /** Comando de foco + refresco de la notificación (la app está en primer plano: puede iniciarla). */
+  private fun focus(promise: Promise, block: suspend () -> FocusVista?) =
+      run(promise) {
+        val vista = block()
+        FocusForegroundService.sincronizar(reactContext)
+        vista?.let(Mappers::focus)
+      }
 
   // ---------- Diagnóstico ----------
 

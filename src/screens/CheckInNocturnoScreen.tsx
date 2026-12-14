@@ -39,6 +39,11 @@ export default function CheckInNocturnoScreen() {
         esCritica: t.critica,
         horaLimite: hora,
         estado: '',
+        minutosRequeridos: 0,
+        appsPermitidas: [],
+        origen: '',
+        esTardia: false,
+        motivoPosposicion: '',
       });
     }
     try {
