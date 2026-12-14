@@ -29,6 +29,7 @@ import com.regtime.domain.gatekeeper.GatekeeperEngine
 import com.regtime.domain.gatekeeper.ReasonCode
 import java.time.LocalDate
 import java.time.LocalTime
+import org.json.JSONArray
 import org.json.JSONObject
 
 data class EstadoDia(
@@ -57,6 +58,8 @@ data class TareaNueva(
     val esCritica: Boolean = false,
     val horaLimite: LocalTime? = null,
     val minutosRequeridos: Int? = null,
+    /** Lista blanca del Focus Timer (package names). */
+    val appsPermitidas: List<String> = emptyList(),
 )
 
 data class PasoNuevo(
@@ -67,14 +70,17 @@ data class PasoNuevo(
 )
 
 /**
- * Casos de uso de la Fase 1 (CU-01, CU-02, CU-03 y la confirmación de tareas). Toda validación
+ * Casos de uso del día (CU-01, CU-02, CU-03, CU-11 y la gestión de tareas). Toda validación
  * anti-trampa vive aquí, nunca en la UI (Documentation/06 §2, principio 6).
  */
 class DiaService(private val db: AppDatabase, private val repo: DaySnapshotRepository) {
 
   companion object {
     /** Métodos de validación de tareas implementados hasta ahora; el resto llega en fases posteriores. */
-    val TIPOS_TAREA_DISPONIBLES = setOf(TipoValidacion.CONFIRMACION)
+    val TIPOS_TAREA_DISPONIBLES = setOf(TipoValidacion.CONFIRMACION, TipoValidacion.FOCUS_TIMER)
+
+    /** RN-08: tareas que se pueden posponer por día lógico. */
+    const val CUPO_POSPOSICION = 1
     private val HORA_LIMITE_MAXIMA: LocalTime = LocalTime.of(23, 0)
   }
 
@@ -312,22 +318,7 @@ class DiaService(private val db: AppDatabase, private val repo: DaySnapshotRepos
         db.checkins()
             .insertar(CheckinNocturnoEntity(objetivo, perfilObjetivo.id, ahora, aTiempo, SyncMeta.new(ahora)))
       }
-      db.tareas()
-          .insertar(
-              tareas.map { t ->
-                TareaEntity(
-                    id = Uuid7.generate(ahora),
-                    fechaLogica = objetivo,
-                    titulo = t.titulo.trim(),
-                    categoria = t.categoria,
-                    tipoValidacion = t.tipoValidacion,
-                    minutosRequeridos = t.minutosRequeridos,
-                    requeridaParaOcio = t.requeridaParaOcio,
-                    esCritica = t.esCritica,
-                    horaLimite = t.horaLimite?.let { objetivo.atTime(it).atZone(s.ahora.zone).toInstant().toEpochMilli() },
-                    sync = SyncMeta.new(ahora),
-                )
-              })
+      db.tareas().insertar(tareas.map { nuevaTarea(it, objetivo, perfilObjetivo, OrigenTarea.CHECKIN_NOCTURNO, s.ahora) })
       repo.auditar(s.ahora, dia.fecha, TipoEvento.TAREA, "checkins_nocturnos", objetivo.toString(), aEstado = if (aTiempo) "A_TIEMPO" else "TARDE", motivo = "${tareas.size} tareas")
     }
     return objetivo
@@ -338,26 +329,108 @@ class DiaService(private val db: AppDatabase, private val repo: DaySnapshotRepos
       throw ReglaException.validacion("Registra entre ${perfil.minTareas} y ${perfil.maxTareas} tareas para $objetivo")
     }
     if (tareas.none { it.requeridaParaOcio }) throw ReglaException.validacion("Marca al menos una tarea como requerida para el ocio")
-    tareas.forEach {
-      if (it.titulo.isBlank()) throw ReglaException.validacion("Cada tarea necesita un título")
-      if (it.tipoValidacion !in TIPOS_TAREA_DISPONIBLES) {
-        throw ReglaException.regla("La validación ${it.tipoValidacion} aún no está disponible")
-      }
-      if (it.tipoValidacion == TipoValidacion.FOCUS_TIMER && (it.minutosRequeridos ?: 0) <= 0) {
-        throw ReglaException.validacion("«${it.titulo}» necesita minutos de foco")
-      }
-    }
+    tareas.forEach(::validarTarea)
   }
+
+  private fun validarTarea(t: TareaNueva) {
+    if (t.titulo.isBlank()) throw ReglaException.validacion("Cada tarea necesita un título")
+    if (t.tipoValidacion !in TIPOS_TAREA_DISPONIBLES) {
+      throw ReglaException.regla("La validación ${t.tipoValidacion} aún no está disponible")
+    }
+    if (t.tipoValidacion == TipoValidacion.FOCUS_TIMER && (t.minutosRequeridos ?: 0) !in 1..480) {
+      throw ReglaException.validacion("«${t.titulo}» necesita entre 1 y 480 minutos de foco")
+    }
+    if (t.esCritica && t.horaLimite == null) throw ReglaException.validacion("«${t.titulo}» es crítica: indica la hora límite")
+  }
+
+  private fun nuevaTarea(t: TareaNueva, fecha: LocalDate, perfil: PerfilEntity, origen: OrigenTarea, ahora: TimePoint) =
+      TareaEntity(
+          id = Uuid7.generate(ahora.wallMs),
+          fechaLogica = fecha,
+          titulo = t.titulo.trim(),
+          categoria = t.categoria,
+          tipoValidacion = t.tipoValidacion,
+          minutosRequeridos = t.minutosRequeridos.takeIf { t.tipoValidacion == TipoValidacion.FOCUS_TIMER },
+          appsPermitidasJson =
+              t.appsPermitidas.takeIf { t.tipoValidacion == TipoValidacion.FOCUS_TIMER && it.isNotEmpty() }?.let {
+                JSONArray(it.distinct()).toString()
+              },
+          requeridaParaOcio = t.requeridaParaOcio,
+          esCritica = t.esCritica,
+          horaLimite = t.horaLimite?.let { Vencimiento.instante(fecha, it, perfil.horaDespertar, ahora.zone) },
+          origen = origen,
+          sync = SyncMeta.new(ahora.wallMs),
+      )
 
   // ---------- Tareas ----------
 
-  suspend fun tareasDeHoy(): List<TareaEntity> = db.tareas().delDia(repo.resolverDia().fecha)
+  suspend fun tareasDeHoy(): List<TareaEntity> {
+    materializarVencidas()
+    return db.tareas().delDia(repo.resolverDia().fecha)
+  }
 
-  /** Solo CONFIRMACION en la Fase 1; el resto de métodos tiene su propio flujo. */
+  /**
+   * Persiste VENCIDA en las tareas que superaron su hora límite, con auditoría (RNF-08). El motor ya
+   * lo deriva al leer; esto deja el estado visible y trazable. Devuelve cuántas cambiaron.
+   */
+  suspend fun materializarVencidas(): Int {
+    val dia = repo.resolverDia()
+    return db.withTransaction {
+      val vencidas = db.tareas().delDia(dia.fecha).filter { Vencimiento.vence(it.estado, it.horaLimite, dia.ahora.wallMs) }
+      vencidas.forEach {
+        db.tareas().upsert(it.copy(estado = EstadoTarea.VENCIDA, sync = it.sync.touch(dia.ahora.wallMs)))
+        repo.auditar(dia.ahora, dia.fecha, TipoEvento.TAREA, "tareas_diarias", it.id, it.estado.name, EstadoTarea.VENCIDA.name, "hora_limite")
+      }
+      vencidas.size
+    }
+  }
+
+  /** CU-11: obligación nueva durante el día. Nunca se eliminan tareas del día (RN-08). */
+  suspend fun agregarTareaAdHoc(t: TareaNueva): TareaEntity {
+    validarTarea(t)
+    val dia = repo.resolverDia()
+    val tarea = nuevaTarea(t, dia.fecha, dia.perfil, OrigenTarea.AD_HOC, dia.ahora)
+    if (tarea.horaLimite != null && tarea.horaLimite <= dia.ahora.wallMs) {
+      throw ReglaException.validacion("La hora límite ya pasó")
+    }
+    db.withTransaction {
+      db.tareas().insertar(listOf(tarea))
+      repo.auditar(dia.ahora, dia.fecha, TipoEvento.TAREA, "tareas_diarias", tarea.id, null, tarea.estado.name, "AD_HOC")
+    }
+    return tarea
+  }
+
+  /** RN-08: como máximo [CUPO_POSPOSICION] por día y nunca una tarea requerida para el ocio. */
+  suspend fun posponerTarea(tareaId: String, motivo: String): EstadoTarea {
+    if (motivo.isBlank()) throw ReglaException.validacion("Indica por qué la pospones")
+    val dia = repo.resolverDia()
+    return db.withTransaction {
+      val tarea = tareaDeHoy(tareaId, dia.fecha)
+      when {
+        tarea.estado == EstadoTarea.POSPUESTA -> return@withTransaction EstadoTarea.POSPUESTA
+        tarea.requeridaParaOcio -> throw ReglaException.regla("Una tarea requerida para el ocio no se puede posponer")
+        tarea.estado == EstadoTarea.VERIFICADA -> throw ReglaException(ReglaException.ESTADO_INVALIDO, "La tarea ya está verificada")
+        tarea.estado == EstadoTarea.EN_PROGRESO -> throw ReglaException(ReglaException.ESTADO_INVALIDO, "Cancela primero la sesión de foco")
+        db.tareas().pospuestasDelDia(dia.fecha) >= CUPO_POSPOSICION -> throw ReglaException.regla("Ya pospusiste una tarea hoy")
+      }
+      db.tareas()
+          .upsert(tarea.copy(estado = EstadoTarea.POSPUESTA, motivoPosposicion = motivo.trim(), sync = tarea.sync.touch(dia.ahora.wallMs)))
+      repo.auditar(dia.ahora, dia.fecha, TipoEvento.TAREA, "tareas_diarias", tarea.id, tarea.estado.name, EstadoTarea.POSPUESTA.name, motivo.trim())
+      EstadoTarea.POSPUESTA
+    }
+  }
+
+  private suspend fun tareaDeHoy(tareaId: String, fecha: LocalDate): TareaEntity {
+    val tarea = db.tareas().porId(tareaId)?.takeIf { it.sync.deletedAt == null }
+        ?: throw ReglaException(ReglaException.NO_ENCONTRADO, "Tarea no encontrada")
+    if (tarea.fechaLogica != fecha) throw ReglaException.regla("Solo se pueden gestionar tareas de hoy")
+    return tarea
+  }
+
+  /** Solo CONFIRMACION; FOCUS_TIMER se verifica al cerrar la sesión (RN-02). */
   suspend fun confirmarTarea(tareaId: String, nota: String?): EstadoTarea {
     val dia = repo.resolverDia()
-    val tarea = db.tareas().porId(tareaId) ?: throw ReglaException(ReglaException.NO_ENCONTRADO, "Tarea no encontrada")
-    if (tarea.fechaLogica != dia.fecha) throw ReglaException.regla("Solo se pueden completar tareas de hoy")
+    val tarea = tareaDeHoy(tareaId, dia.fecha)
     if (tarea.tipoValidacion != TipoValidacion.CONFIRMACION) throw ReglaException.regla("Esta tarea se valida con ${tarea.tipoValidacion}")
     if (tarea.estado == EstadoTarea.VERIFICADA) return EstadoTarea.VERIFICADA
     val ahora = dia.ahora.wallMs
