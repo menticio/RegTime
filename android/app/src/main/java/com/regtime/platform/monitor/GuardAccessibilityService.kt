@@ -9,6 +9,7 @@ import com.regtime.domain.access.AccessPolicy
 import com.regtime.domain.gatekeeper.Accion
 import com.regtime.platform.block.BlockActivity
 import com.regtime.platform.diagnostics.SpikeStore
+import com.regtime.platform.focus.FocusForegroundService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -51,7 +52,11 @@ class GuardAccessibilityService : AccessibilityService() {
     // Solo se evalúa cuando cambia la app en primer plano (no por cada diálogo de la misma app).
     if (pkg == paqueteActual) return
     paqueteActual = pkg
-    if (pkg == packageName) return
+    if (pkg == packageName) {
+      // La propia app está en la lista dura: no se evalúa, pero reanuda una sesión pausada por app.
+      scope.launch(Dispatchers.IO) { runCatching { AppGraph.get(this@GuardAccessibilityService).focus.alVolverAPermitida() } }
+      return
+    }
 
     // event.eventTime usa la misma base que uptimeMillis: sirve para medir la latencia completa.
     val eventUptime = event.eventTime
@@ -69,6 +74,9 @@ class GuardAccessibilityService : AccessibilityService() {
           if (paqueteActual != pkg) return@launch
           when (decision.accion) {
             Accion.BLOQUEAR, Accion.PAUSAR_FOCUS_Y_BLOQUEAR, Accion.PEDIR_RETO -> {
+              if (decision.accion == Accion.PAUSAR_FOCUS_Y_BLOQUEAR) {
+                FocusForegroundService.sincronizar(this@GuardAccessibilityService)
+              }
               performGlobalAction(GLOBAL_ACTION_HOME)
               startActivity(
                   BlockActivity.intent(

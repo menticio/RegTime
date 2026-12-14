@@ -5,6 +5,9 @@
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <!-- CU-12: aviso de protección degradada (Android 13+ lo pide en tiempo de ejecución). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Fase 2: notificación del Focus Timer (servicio en primer plano de uso especial). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
     <!-- Visibilidad de paquetes (Android 11+): solo apps con launcher, para clasificarlas. -->
     <queries>
@@ -62,6 +65,16 @@
         <meta-data
           android:name="android.accessibilityservice"
           android:resource="@xml/guard_accessibility_service" />
+      </service>
+
+      <!-- CU-04: solo muestra el cronómetro; el tiempo se calcula desde la base. -->
+      <service
+        android:name=".platform.focus.FocusForegroundService"
+        android:exported="false"
+        android:foregroundServiceType="specialUse">
+        <property
+          android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+          android:value="Cronómetro de una sesión de concentración elegida por el usuario" />
       </service>
     </application>
 </manifest>
