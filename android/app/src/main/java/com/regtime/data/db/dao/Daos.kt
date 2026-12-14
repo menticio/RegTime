@@ -8,11 +8,15 @@ import androidx.room.Upsert
 import com.regtime.data.db.entities.AppClasificadaEntity
 import com.regtime.data.db.entities.CheckinNocturnoEntity
 import com.regtime.data.db.entities.ConcesionEntity
+import com.regtime.data.db.entities.EstadoSesion
 import com.regtime.data.db.entities.EventoAuditoriaEntity
+import com.regtime.data.db.entities.IntervaloFocoEntity
 import com.regtime.data.db.entities.OverridePerfilEntity
 import com.regtime.data.db.entities.PasoRutinaEntity
 import com.regtime.data.db.entities.PerfilEntity
+import com.regtime.data.db.entities.RecordatorioEntity
 import com.regtime.data.db.entities.RegistroRutinaEntity
+import com.regtime.data.db.entities.SesionFocoEntity
 import com.regtime.data.db.entities.TareaEntity
 import com.regtime.data.db.entities.TipoEvento
 import java.time.LocalDate
@@ -30,6 +34,9 @@ interface PerfilDao {
   suspend fun override(fecha: LocalDate): OverridePerfilEntity?
 
   @Upsert suspend fun upsertOverride(override: OverridePerfilEntity)
+
+  @Query("SELECT * FROM override_perfil WHERE fecha_logica = :fecha")
+  suspend fun overrideIncluyendoBorrado(fecha: LocalDate): OverridePerfilEntity?
 }
 
 @Dao
@@ -74,6 +81,55 @@ interface TareaDao {
   @Insert(onConflict = OnConflictStrategy.ABORT) suspend fun insertar(tareas: List<TareaEntity>)
 
   @Upsert suspend fun upsert(tarea: TareaEntity)
+
+  @Query(
+      "SELECT COUNT(*) FROM tareas_diarias WHERE fecha_logica = :fecha AND estado = 'POSPUESTA' AND deleted_at IS NULL")
+  suspend fun pospuestasDelDia(fecha: LocalDate): Int
+}
+
+@Dao
+interface FocusDao {
+  @Query(
+      "SELECT * FROM sesiones_foco WHERE estado IN ('ACTIVA', 'PAUSADA_POR_APP', 'LISTA_PARA_CIERRE') " +
+          "AND deleted_at IS NULL ORDER BY iniciado_en DESC")
+  suspend fun vivas(): List<SesionFocoEntity>
+
+  @Query("SELECT * FROM sesiones_foco WHERE id = :id") suspend fun porId(id: String): SesionFocoEntity?
+
+  @Upsert suspend fun upsertSesion(sesion: SesionFocoEntity)
+
+  @Query("SELECT * FROM intervalos_foco WHERE sesion_id = :sesionId AND deleted_at IS NULL ORDER BY inicio_en")
+  suspend fun intervalos(sesionId: String): List<IntervaloFocoEntity>
+
+  @Upsert suspend fun upsertIntervalos(intervalos: List<IntervaloFocoEntity>)
+
+  /**
+   * Latido del intervalo abierto: solo mueve updated_at (no incrementa version, no es un cambio
+   * para sincronizar). Sirve para cerrar de forma conservadora tras un reinicio (focus-timer.md §3).
+   */
+  @Query("UPDATE intervalos_foco SET updated_at = :ahora WHERE id = :id AND fin_en IS NULL")
+  suspend fun latido(id: String, ahora: Long)
+
+  @Query(
+      "SELECT COALESCE(SUM(segundos_validos), 0) FROM sesiones_foco WHERE tarea_id = :tareaId AND estado = :estado")
+  suspend fun segundosPorEstado(tareaId: String, estado: EstadoSesion): Long
+}
+
+@Dao
+interface RecordatorioDao {
+  @Insert(onConflict = OnConflictStrategy.ABORT) suspend fun insertar(r: RecordatorioEntity)
+
+  @Upsert suspend fun upsert(r: RecordatorioEntity)
+
+  @Query(
+      "SELECT r.* FROM recordatorios_obligacion r JOIN tareas_diarias t ON t.id = r.tarea_id " +
+          "WHERE t.fecha_logica = :fecha AND r.deleted_at IS NULL ORDER BY r.mostrado_en")
+  suspend fun delDia(fecha: LocalDate): List<RecordatorioEntity>
+
+  @Query(
+      "SELECT * FROM recordatorios_obligacion WHERE tarea_id = :tareaId AND deleted_at IS NULL " +
+          "ORDER BY mostrado_en DESC LIMIT 1")
+  suspend fun ultimo(tareaId: String): RecordatorioEntity?
 }
 
 @Dao

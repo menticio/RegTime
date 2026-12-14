@@ -1,35 +1,45 @@
 package com.regtime.data.db
 
 import android.content.Context
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import androidx.room.migration.AutoMigrationSpec
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.regtime.data.db.dao.AppClasificadaDao
 import com.regtime.data.db.dao.AuditoriaDao
 import com.regtime.data.db.dao.CheckinDao
 import com.regtime.data.db.dao.ConcesionDao
+import com.regtime.data.db.dao.FocusDao
 import com.regtime.data.db.dao.PerfilDao
+import com.regtime.data.db.dao.RecordatorioDao
 import com.regtime.data.db.dao.RutinaDao
 import com.regtime.data.db.dao.TareaDao
 import com.regtime.data.db.entities.AppClasificadaEntity
 import com.regtime.data.db.entities.CheckinNocturnoEntity
 import com.regtime.data.db.entities.ConcesionEntity
 import com.regtime.data.db.entities.EventoAuditoriaEntity
+import com.regtime.data.db.entities.IntervaloFocoEntity
 import com.regtime.data.db.entities.OverridePerfilEntity
 import com.regtime.data.db.entities.PasoRutinaEntity
 import com.regtime.data.db.entities.PerfilEntity
+import com.regtime.data.db.entities.RecordatorioEntity
 import com.regtime.data.db.entities.RegistroRutinaEntity
+import com.regtime.data.db.entities.SesionFocoEntity
 import com.regtime.data.db.entities.TareaEntity
 import com.regtime.data.db.entities.ZonaEntity
 
-/** Índices parciales del DDL que Room no sabe declarar. */
-private object IndicesParciales : RoomDatabase.Callback() {
-  override fun onCreate(db: SupportSQLiteDatabase) {
-    db.execSQL(
-        "CREATE UNIQUE INDEX IF NOT EXISTS uq_pasos_orden_activo ON pasos_rutina (perfil_id, orden) " +
-            "WHERE activo = 1 AND deleted_at IS NULL")
+/**
+ * v1 → v2. Room valida en cada migración los índices de cada tabla contra las entidades y rechaza
+ * los que no declara: el índice parcial uq_pasos_orden_activo que creaba la v1 rompería la
+ * actualización. Se elimina; las invariantes de los índices parciales del DDL (orden único entre
+ * pasos activos, una sola sesión de foco viva) se garantizan en código dentro de transacciones.
+ */
+class Migracion1a2 : AutoMigrationSpec {
+  override fun onPostMigrate(db: SupportSQLiteDatabase) {
+    db.execSQL("DROP INDEX IF EXISTS uq_pasos_orden_activo")
   }
 }
 
@@ -38,8 +48,10 @@ private object IndicesParciales : RoomDatabase.Callback() {
  * Cada cambio de esquema = nueva versión + migración + JSON exportado en app/schemas.
  */
 @Database(
-    version = 1,
+    version = 2,
     exportSchema = true,
+    // v2 (Fase 2): solo tablas nuevas, sin cambios en las existentes.
+    autoMigrations = [AutoMigration(from = 1, to = 2, spec = Migracion1a2::class)],
     entities =
         [
             PerfilEntity::class,
@@ -52,6 +64,9 @@ private object IndicesParciales : RoomDatabase.Callback() {
             TareaEntity::class,
             ConcesionEntity::class,
             EventoAuditoriaEntity::class,
+            SesionFocoEntity::class,
+            IntervaloFocoEntity::class,
+            RecordatorioEntity::class,
         ],
 )
 @TypeConverters(Converters::class)
@@ -70,6 +85,10 @@ abstract class AppDatabase : RoomDatabase() {
 
   abstract fun auditoria(): AuditoriaDao
 
+  abstract fun focus(): FocusDao
+
+  abstract fun recordatorios(): RecordatorioDao
+
   companion object {
     private const val NOMBRE = "regtime.db"
 
@@ -81,7 +100,6 @@ abstract class AppDatabase : RoomDatabase() {
               instancia
                   ?: Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, NOMBRE)
                       .setJournalMode(JournalMode.WRITE_AHEAD_LOGGING)
-                      .addCallback(IndicesParciales)
                       .build()
                       .also { instancia = it }
             }

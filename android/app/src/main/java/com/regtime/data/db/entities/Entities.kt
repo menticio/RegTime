@@ -172,3 +172,62 @@ data class EventoAuditoriaEntity(
     @ColumnInfo(name = "payload_json") val payloadJson: String? = null,
     @Embedded val sync: SyncMeta,
 )
+
+// ---------- Esquema v2 (Fase 2) ----------
+
+@Entity(
+    tableName = "sesiones_foco",
+    foreignKeys = [ForeignKey(entity = TareaEntity::class, parentColumns = ["id"], childColumns = ["tarea_id"])],
+    // "Una sola sesión viva" (uq_sesion_viva) se garantiza en FocusSessionManager dentro de una transacción.
+    indices = [Index(value = ["tarea_id"], name = "idx_sesiones_tarea")],
+)
+data class SesionFocoEntity(
+    @PrimaryKey val id: String,
+    @ColumnInfo(name = "tarea_id") val tareaId: String,
+    @ColumnInfo(name = "fecha_logica") val fechaLogica: LocalDate,
+    @ColumnInfo(defaultValue = "ACTIVA") val estado: EstadoSesion = EstadoSesion.ACTIVA,
+    @ColumnInfo(name = "rigor_aplicado") val rigorAplicado: RigorFocus,
+    /** Caché derivada; la fuente son los intervalos. */
+    @ColumnInfo(name = "segundos_validos", defaultValue = "0") val segundosValidos: Long = 0,
+    @ColumnInfo(name = "interrupciones_app", defaultValue = "0") val interrupcionesApp: Int = 0,
+    @ColumnInfo(name = "iniciado_en") val iniciadoEn: Long,
+    @ColumnInfo(name = "finalizado_en") val finalizadoEn: Long? = null,
+    @Embedded val sync: SyncMeta,
+)
+
+@Entity(
+    tableName = "intervalos_foco",
+    foreignKeys =
+        [
+            ForeignKey(
+                entity = SesionFocoEntity::class,
+                parentColumns = ["id"],
+                childColumns = ["sesion_id"],
+                onDelete = ForeignKey.CASCADE)],
+    indices = [Index(value = ["sesion_id"], name = "idx_intervalos_sesion")],
+)
+data class IntervaloFocoEntity(
+    @PrimaryKey val id: String,
+    @ColumnInfo(name = "sesion_id") val sesionId: String,
+    @ColumnInfo(name = "inicio_en") val inicioEn: Long,
+    @ColumnInfo(name = "fin_en") val finEn: Long? = null,
+    @ColumnInfo(name = "inicio_elapsed") val inicioElapsed: Long,
+    @ColumnInfo(name = "fin_elapsed") val finElapsed: Long? = null,
+    @ColumnInfo(name = "boot_count") val bootCount: Int,
+    @ColumnInfo(defaultValue = "1") val valido: Boolean = true,
+    @ColumnInfo(name = "motivo_cierre") val motivoCierre: MotivoCierreIntervalo? = null,
+    @Embedded val sync: SyncMeta,
+)
+
+@Entity(
+    tableName = "recordatorios_obligacion",
+    foreignKeys = [ForeignKey(entity = TareaEntity::class, parentColumns = ["id"], childColumns = ["tarea_id"])],
+    indices = [Index(value = ["tarea_id", "mostrado_en"], name = "idx_recordatorios_tarea")],
+)
+data class RecordatorioEntity(
+    @PrimaryKey val id: String,
+    @ColumnInfo(name = "tarea_id") val tareaId: String,
+    @ColumnInfo(name = "mostrado_en") val mostradoEn: Long,
+    val respuesta: RespuestaRecordatorio? = null,
+    @Embedded val sync: SyncMeta,
+)

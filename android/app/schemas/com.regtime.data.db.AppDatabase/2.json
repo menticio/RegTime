@@ -1,0 +1,1430 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 2,
+    "identityHash": "252879e07c3716eaecf3c3d7a33d10e0",
+    "entities": [
+      {
+        "tableName": "perfiles_horarios",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `nombre` TEXT NOT NULL, `dias_semana` INTEGER NOT NULL, `es_predeterminado` INTEGER NOT NULL, `hora_despertar` TEXT NOT NULL, `hora_limite_noche` TEXT NOT NULL, `jornada_inicio` TEXT, `jornada_fin` TEXT, `ventana_ocio_inicio` TEXT, `ventana_ocio_fin` TEXT, `min_tareas` INTEGER NOT NULL, `max_tareas` INTEGER NOT NULL, `rigor_focus` TEXT NOT NULL, `intervalo_recordatorio_min` INTEGER NOT NULL, `duracion_concesion_min` INTEGER NOT NULL, `enfriamiento_min_strike3` INTEGER NOT NULL, `retos_ingles_habilitados` INTEGER NOT NULL, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `version` INTEGER NOT NULL DEFAULT 1, `synced_version` INTEGER NOT NULL DEFAULT 0, `deleted_at` INTEGER, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nombre",
+            "columnName": "nombre",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "diasSemana",
+            "columnName": "dias_semana",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "esPredeterminado",
+            "columnName": "es_predeterminado",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "horaDespertar",
+            "columnName": "hora_despertar",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "horaLimiteNoche",
+            "columnName": "hora_limite_noche",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "jornadaInicio",
+            "columnName": "jornada_inicio",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "jornadaFin",
+            "columnName": "jornada_fin",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "ventanaOcioInicio",
+            "columnName": "ventana_ocio_inicio",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "ventanaOcioFin",
+            "columnName": "ventana_ocio_fin",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "minTareas",
+            "columnName": "min_tareas",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "maxTareas",
+            "columnName": "max_tareas",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rigorFocus",
+            "columnName": "rigor_focus",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "intervaloRecordatorioMin",
+            "columnName": "intervalo_recordatorio_min",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "duracionConcesionMin",
+            "columnName": "duracion_concesion_min",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "enfriamientoMinStrike3",
+            "columnName": "enfriamiento_min_strike3",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "retosInglesHabilitados",
+            "columnName": "retos_ingles_habilitados",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sync.createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sync.updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sync.version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "1"
+          },
+          {
+            "fieldPath": "sync.syncedVersion",
+            "columnName": "synced_version",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "sync.deletedAt",
+            "columnName": "deleted_at",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "override_perfil",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`fecha_logica` TEXT NOT NULL, `perfil_id` TEXT NOT NULL, `motivo` TEXT, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `version` INTEGER NOT NULL DEFAULT 1, `synced_version` INTEGER NOT NULL DEFAULT 0, `deleted_at` INTEGER, PRIMARY KEY(`fecha_logica`), FOREIGN KEY(`perfil_id`) REFERENCES `perfiles_horarios`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
+        "fields": [
+          {
+            "fieldPath": "fechaLogica",
+            "columnName": "fecha_logica",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "perfilId",
+            "columnName": "perfil_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "motivo",
+            "columnName": "motivo",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "sync.createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sync.updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sync.version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "1"
+          },
+          {
+            "fieldPath": "sync.syncedVersion",
+            "columnName": "synced_version",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "sync.deletedAt",
+            "columnName": "deleted_at",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "fecha_logica"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_override_perfil_perfil_id",
+            "unique": false,
+            "columnNames": [
+              "perfil_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_override_perfil_perfil_id` ON `${TABLE_NAME}` (`perfil_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "perfiles_horarios",
+            "onDelete": "NO ACTION",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "perfil_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "zonas_contexto",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `nombre` TEXT NOT NULL, `tipo_contexto` TEXT NOT NULL, `latitud` REAL, `longitud` REAL, `radio_metros` INTEGER NOT NULL DEFAULT 150, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `version` INTEGER NOT NULL DEFAULT 1, `synced_version` INTEGER NOT NULL DEFAULT 0, `deleted_at` INTEGER, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nombre",
+            "columnName": "nombre",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tipoContexto",
+            "columnName": "tipo_contexto",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "latitud",
+            "columnName": "latitud",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "longitud",
+            "columnName": "longitud",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "radioMetros",
+            "columnName": "radio_metros",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "150"
+          },
+          {
+            "fieldPath": "sync.createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sync.updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sync.version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "1"
+          },
+          {
+            "fieldPath": "sync.syncedVersion",
+            "columnName": "synced_version",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "sync.deletedAt",
+            "columnName": "deleted_at",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "apps_clasificadas",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`package_name` TEXT NOT NULL, `etiqueta` TEXT NOT NULL, `categoria` TEXT NOT NULL, `es_riesgo_visual` INTEGER NOT NULL, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `version` INTEGER NOT NULL DEFAULT 1, `synced_version` INTEGER NOT NULL DEFAULT 0, `deleted_at` INTEGER, PRIMARY KEY(`package_name`))",
+        "fields": [
+          {
+            "fieldPath": "packageName",
+            "columnName": "package_name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "etiqueta",
+            "columnName": "etiqueta",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "categoria",
+            "columnName": "categoria",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "esRiesgoVisual",
+            "columnName": "es_riesgo_visual",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sync.createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sync.updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sync.version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "1"
+          },
+          {
+            "fieldPath": "sync.syncedVersion",
+            "columnName": "synced_version",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "sync.deletedAt",
+            "columnName": "deleted_at",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "package_name"
+          ]
+        }
+      },
+      {
+        "tableName": "pasos_rutina",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `perfil_id` TEXT NOT NULL, `orden` INTEGER NOT NULL, `nombre` TEXT NOT NULL, `tipo_validacion` TEXT NOT NULL, `segundos_minimos` INTEGER, `activo` INTEGER NOT NULL, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `version` INTEGER NOT NULL DEFAULT 1, `synced_version` INTEGER NOT NULL DEFAULT 0, `deleted_at` INTEGER, PRIMARY KEY(`id`), FOREIGN KEY(`perfil_id`) REFERENCES `perfiles_horarios`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "perfilId",
+            "columnName": "perfil_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "orden",
+            "columnName": "orden",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nombre",
+            "columnName": "nombre",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tipoValidacion",
+            "columnName": "tipo_validacion",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "segundosMinimos",
+            "columnName": "segundos_minimos",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "activo",
+            "columnName": "activo",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sync.createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sync.updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sync.version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "1"
+          },
+          {
+            "fieldPath": "sync.syncedVersion",
+            "columnName": "synced_version",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "sync.deletedAt",
+            "columnName": "deleted_at",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_pasos_rutina_perfil_id_orden",
+            "unique": false,
+            "columnNames": [
+              "perfil_id",
+              "orden"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_pasos_rutina_perfil_id_orden` ON `${TABLE_NAME}` (`perfil_id`, `orden`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "perfiles_horarios",
+            "onDelete": "NO ACTION",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "perfil_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "registro_rutina",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `fecha_logica` TEXT NOT NULL, `paso_id` TEXT NOT NULL, `estado` TEXT NOT NULL, `metodo_usado` TEXT, `motivo_alternativa` TEXT, `evidencia_json` TEXT, `completado_en` INTEGER, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `version` INTEGER NOT NULL DEFAULT 1, `synced_version` INTEGER NOT NULL DEFAULT 0, `deleted_at` INTEGER, PRIMARY KEY(`id`), FOREIGN KEY(`paso_id`) REFERENCES `pasos_rutina`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fechaLogica",
+            "columnName": "fecha_logica",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pasoId",
+            "columnName": "paso_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "estado",
+            "columnName": "estado",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "metodoUsado",
+            "columnName": "metodo_usado",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "motivoAlternativa",
+            "columnName": "motivo_alternativa",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "evidenciaJson",
+            "columnName": "evidencia_json",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "completadoEn",
+            "columnName": "completado_en",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "sync.createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sync.updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sync.version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "1"
+          },
+          {
+            "fieldPath": "sync.syncedVersion",
+            "columnName": "synced_version",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "sync.deletedAt",
+            "columnName": "deleted_at",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_registro_rutina_fecha_logica_paso_id",
+            "unique": true,
+            "columnNames": [
+              "fecha_logica",
+              "paso_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_registro_rutina_fecha_logica_paso_id` ON `${TABLE_NAME}` (`fecha_logica`, `paso_id`)"
+          },
+          {
+            "name": "index_registro_rutina_paso_id",
+            "unique": false,
+            "columnNames": [
+              "paso_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_registro_rutina_paso_id` ON `${TABLE_NAME}` (`paso_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "pasos_rutina",
+            "onDelete": "NO ACTION",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "paso_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "checkins_nocturnos",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`fecha_logica_objetivo` TEXT NOT NULL, `perfil_id` TEXT NOT NULL, `realizado_en` INTEGER NOT NULL, `a_tiempo` INTEGER NOT NULL, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `version` INTEGER NOT NULL DEFAULT 1, `synced_version` INTEGER NOT NULL DEFAULT 0, `deleted_at` INTEGER, PRIMARY KEY(`fecha_logica_objetivo`), FOREIGN KEY(`perfil_id`) REFERENCES `perfiles_horarios`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
+        "fields": [
+          {
+            "fieldPath": "fechaLogicaObjetivo",
+            "columnName": "fecha_logica_objetivo",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "perfilId",
+            "columnName": "perfil_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "realizadoEn",
+            "columnName": "realizado_en",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "aTiempo",
+            "columnName": "a_tiempo",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sync.createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sync.updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sync.version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "1"
+          },
+          {
+            "fieldPath": "sync.syncedVersion",
+            "columnName": "synced_version",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "sync.deletedAt",
+            "columnName": "deleted_at",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "fecha_logica_objetivo"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_checkins_nocturnos_perfil_id",
+            "unique": false,
+            "columnNames": [
+              "perfil_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_checkins_nocturnos_perfil_id` ON `${TABLE_NAME}` (`perfil_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "perfiles_horarios",
+            "onDelete": "NO ACTION",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "perfil_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "tareas_diarias",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `fecha_logica` TEXT NOT NULL, `titulo` TEXT NOT NULL, `categoria` TEXT NOT NULL, `tipo_validacion` TEXT NOT NULL, `minutos_requeridos` INTEGER, `zona_requerida_id` TEXT, `apps_permitidas_json` TEXT, `requerida_para_ocio` INTEGER NOT NULL, `es_critica` INTEGER NOT NULL, `hora_limite` INTEGER, `origen` TEXT NOT NULL, `estado` TEXT NOT NULL, `evidencia_json` TEXT, `nota_cierre` TEXT, `es_tardia` INTEGER NOT NULL, `motivo_posposicion` TEXT, `completada_en` INTEGER, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `version` INTEGER NOT NULL DEFAULT 1, `synced_version` INTEGER NOT NULL DEFAULT 0, `deleted_at` INTEGER, PRIMARY KEY(`id`), FOREIGN KEY(`zona_requerida_id`) REFERENCES `zonas_contexto`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fechaLogica",
+            "columnName": "fecha_logica",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "titulo",
+            "columnName": "titulo",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "categoria",
+            "columnName": "categoria",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tipoValidacion",
+            "columnName": "tipo_validacion",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "minutosRequeridos",
+            "columnName": "minutos_requeridos",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "zonaRequeridaId",
+            "columnName": "zona_requerida_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "appsPermitidasJson",
+            "columnName": "apps_permitidas_json",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "requeridaParaOcio",
+            "columnName": "requerida_para_ocio",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "esCritica",
+            "columnName": "es_critica",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "horaLimite",
+            "columnName": "hora_limite",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "origen",
+            "columnName": "origen",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "estado",
+            "columnName": "estado",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "evidenciaJson",
+            "columnName": "evidencia_json",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "notaCierre",
+            "columnName": "nota_cierre",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "esTardia",
+            "columnName": "es_tardia",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "motivoPosposicion",
+            "columnName": "motivo_posposicion",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "completadaEn",
+            "columnName": "completada_en",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "sync.createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sync.updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sync.version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "1"
+          },
+          {
+            "fieldPath": "sync.syncedVersion",
+            "columnName": "synced_version",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "sync.deletedAt",
+            "columnName": "deleted_at",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_tareas_diarias_fecha_logica_estado",
+            "unique": false,
+            "columnNames": [
+              "fecha_logica",
+              "estado"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_tareas_diarias_fecha_logica_estado` ON `${TABLE_NAME}` (`fecha_logica`, `estado`)"
+          },
+          {
+            "name": "index_tareas_diarias_zona_requerida_id",
+            "unique": false,
+            "columnNames": [
+              "zona_requerida_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_tareas_diarias_zona_requerida_id` ON `${TABLE_NAME}` (`zona_requerida_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "zonas_contexto",
+            "onDelete": "NO ACTION",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "zona_requerida_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "concesiones_ocio",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `fecha_logica` TEXT NOT NULL, `package_name` TEXT, `desde` INTEGER NOT NULL, `hasta` INTEGER NOT NULL, `hasta_elapsed` INTEGER NOT NULL, `boot_count` INTEGER NOT NULL, `origen` TEXT NOT NULL, `revocada_en` INTEGER, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `version` INTEGER NOT NULL DEFAULT 1, `synced_version` INTEGER NOT NULL DEFAULT 0, `deleted_at` INTEGER, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fechaLogica",
+            "columnName": "fecha_logica",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "packageName",
+            "columnName": "package_name",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "desde",
+            "columnName": "desde",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "hasta",
+            "columnName": "hasta",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "hastaElapsed",
+            "columnName": "hasta_elapsed",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "bootCount",
+            "columnName": "boot_count",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "origen",
+            "columnName": "origen",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "revocadaEn",
+            "columnName": "revocada_en",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "sync.createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sync.updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sync.version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "1"
+          },
+          {
+            "fieldPath": "sync.syncedVersion",
+            "columnName": "synced_version",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "sync.deletedAt",
+            "columnName": "deleted_at",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_concesiones_ocio_fecha_logica_hasta",
+            "unique": false,
+            "columnNames": [
+              "fecha_logica",
+              "hasta"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_concesiones_ocio_fecha_logica_hasta` ON `${TABLE_NAME}` (`fecha_logica`, `hasta`)"
+          }
+        ]
+      },
+      {
+        "tableName": "eventos_auditoria",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `ocurrido_en` INTEGER NOT NULL, `fecha_logica` TEXT NOT NULL, `tipo` TEXT NOT NULL, `entidad` TEXT, `entidad_id` TEXT, `de_estado` TEXT, `a_estado` TEXT, `motivo` TEXT, `payload_json` TEXT, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `version` INTEGER NOT NULL DEFAULT 1, `synced_version` INTEGER NOT NULL DEFAULT 0, `deleted_at` INTEGER, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ocurridoEn",
+            "columnName": "ocurrido_en",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fechaLogica",
+            "columnName": "fecha_logica",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tipo",
+            "columnName": "tipo",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "entidad",
+            "columnName": "entidad",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "entidadId",
+            "columnName": "entidad_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "deEstado",
+            "columnName": "de_estado",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "aEstado",
+            "columnName": "a_estado",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "motivo",
+            "columnName": "motivo",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "payloadJson",
+            "columnName": "payload_json",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "sync.createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sync.updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sync.version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "1"
+          },
+          {
+            "fieldPath": "sync.syncedVersion",
+            "columnName": "synced_version",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "sync.deletedAt",
+            "columnName": "deleted_at",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_eventos_auditoria_fecha_logica_tipo",
+            "unique": false,
+            "columnNames": [
+              "fecha_logica",
+              "tipo"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_eventos_auditoria_fecha_logica_tipo` ON `${TABLE_NAME}` (`fecha_logica`, `tipo`)"
+          }
+        ]
+      },
+      {
+        "tableName": "sesiones_foco",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `tarea_id` TEXT NOT NULL, `fecha_logica` TEXT NOT NULL, `estado` TEXT NOT NULL DEFAULT 'ACTIVA', `rigor_aplicado` TEXT NOT NULL, `segundos_validos` INTEGER NOT NULL DEFAULT 0, `interrupciones_app` INTEGER NOT NULL DEFAULT 0, `iniciado_en` INTEGER NOT NULL, `finalizado_en` INTEGER, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `version` INTEGER NOT NULL DEFAULT 1, `synced_version` INTEGER NOT NULL DEFAULT 0, `deleted_at` INTEGER, PRIMARY KEY(`id`), FOREIGN KEY(`tarea_id`) REFERENCES `tareas_diarias`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tareaId",
+            "columnName": "tarea_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fechaLogica",
+            "columnName": "fecha_logica",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "estado",
+            "columnName": "estado",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'ACTIVA'"
+          },
+          {
+            "fieldPath": "rigorAplicado",
+            "columnName": "rigor_aplicado",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "segundosValidos",
+            "columnName": "segundos_validos",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "interrupcionesApp",
+            "columnName": "interrupciones_app",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "iniciadoEn",
+            "columnName": "iniciado_en",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "finalizadoEn",
+            "columnName": "finalizado_en",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "sync.createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sync.updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sync.version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "1"
+          },
+          {
+            "fieldPath": "sync.syncedVersion",
+            "columnName": "synced_version",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "sync.deletedAt",
+            "columnName": "deleted_at",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_sesiones_tarea",
+            "unique": false,
+            "columnNames": [
+              "tarea_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_sesiones_tarea` ON `${TABLE_NAME}` (`tarea_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "tareas_diarias",
+            "onDelete": "NO ACTION",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "tarea_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "intervalos_foco",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `sesion_id` TEXT NOT NULL, `inicio_en` INTEGER NOT NULL, `fin_en` INTEGER, `inicio_elapsed` INTEGER NOT NULL, `fin_elapsed` INTEGER, `boot_count` INTEGER NOT NULL, `valido` INTEGER NOT NULL DEFAULT 1, `motivo_cierre` TEXT, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `version` INTEGER NOT NULL DEFAULT 1, `synced_version` INTEGER NOT NULL DEFAULT 0, `deleted_at` INTEGER, PRIMARY KEY(`id`), FOREIGN KEY(`sesion_id`) REFERENCES `sesiones_foco`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sesionId",
+            "columnName": "sesion_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "inicioEn",
+            "columnName": "inicio_en",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "finEn",
+            "columnName": "fin_en",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "inicioElapsed",
+            "columnName": "inicio_elapsed",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "finElapsed",
+            "columnName": "fin_elapsed",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "bootCount",
+            "columnName": "boot_count",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "valido",
+            "columnName": "valido",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "1"
+          },
+          {
+            "fieldPath": "motivoCierre",
+            "columnName": "motivo_cierre",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "sync.createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sync.updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sync.version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "1"
+          },
+          {
+            "fieldPath": "sync.syncedVersion",
+            "columnName": "synced_version",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "sync.deletedAt",
+            "columnName": "deleted_at",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_intervalos_sesion",
+            "unique": false,
+            "columnNames": [
+              "sesion_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_intervalos_sesion` ON `${TABLE_NAME}` (`sesion_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "sesiones_foco",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "sesion_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "recordatorios_obligacion",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `tarea_id` TEXT NOT NULL, `mostrado_en` INTEGER NOT NULL, `respuesta` TEXT, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `version` INTEGER NOT NULL DEFAULT 1, `synced_version` INTEGER NOT NULL DEFAULT 0, `deleted_at` INTEGER, PRIMARY KEY(`id`), FOREIGN KEY(`tarea_id`) REFERENCES `tareas_diarias`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tareaId",
+            "columnName": "tarea_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mostradoEn",
+            "columnName": "mostrado_en",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "respuesta",
+            "columnName": "respuesta",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "sync.createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sync.updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sync.version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "1"
+          },
+          {
+            "fieldPath": "sync.syncedVersion",
+            "columnName": "synced_version",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "sync.deletedAt",
+            "columnName": "deleted_at",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_recordatorios_tarea",
+            "unique": false,
+            "columnNames": [
+              "tarea_id",
+              "mostrado_en"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_recordatorios_tarea` ON `${TABLE_NAME}` (`tarea_id`, `mostrado_en`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "tareas_diarias",
+            "onDelete": "NO ACTION",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "tarea_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '252879e07c3716eaecf3c3d7a33d10e0')"
+    ]
+  }
+}

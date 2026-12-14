@@ -1,0 +1,48 @@
+package com.regtime.data.db
+
+import androidx.room.testing.MigrationTestHelper
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class MigracionesTest {
+
+  @get:Rule
+  val helper = MigrationTestHelper(InstrumentationRegistry.getInstrumentation(), AppDatabase::class.java)
+
+  @Test
+  fun `v1 a v2 conserva los datos y crea las tablas de foco y recordatorios`() {
+    helper.createDatabase(DB, 1).use { db ->
+      // El callback de la v1 crea este índice parcial: la migración debe convivir con él.
+      db.execSQL(
+          "CREATE UNIQUE INDEX IF NOT EXISTS uq_pasos_orden_activo ON pasos_rutina (perfil_id, orden) " +
+              "WHERE activo = 1 AND deleted_at IS NULL")
+      db.execSQL(
+          "INSERT INTO perfiles_horarios (id, nombre, dias_semana, es_predeterminado, hora_despertar, " +
+              "hora_limite_noche, min_tareas, max_tareas, rigor_focus, intervalo_recordatorio_min, " +
+              "duracion_concesion_min, enfriamiento_min_strike3, retos_ingles_habilitados, created_at, updated_at, " +
+              "version, synced_version) VALUES ('p1', 'General', 127, 1, '04:00', '23:00', 3, 5, 'PAUSAR', 45, 30, 30, 0, 1, 1, 1, 0)")
+    }
+
+    helper.runMigrationsAndValidate(DB, 2, true).use { db ->
+      db.query("SELECT nombre FROM perfiles_horarios").use {
+        it.moveToFirst()
+        assertEquals("General", it.getString(0))
+      }
+      for (tabla in listOf("sesiones_foco", "intervalos_foco", "recordatorios_obligacion")) {
+        db.query("SELECT COUNT(*) FROM $tabla").use {
+          it.moveToFirst()
+          assertEquals(0, it.getInt(0))
+        }
+      }
+    }
+  }
+
+  private companion object {
+    const val DB = "migracion-test.db"
+  }
+}

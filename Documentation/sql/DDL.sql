@@ -107,7 +107,9 @@ CREATE TABLE sesiones_foco (
   FOREIGN KEY (tarea_id) REFERENCES tareas_diarias(id)
 );
 CREATE INDEX idx_sesiones_tarea ON sesiones_foco (tarea_id);
--- Como máximo una sesión viva a la vez
+-- Como máximo una sesión viva a la vez.
+-- En la app (Room) este índice parcial no existe: Room rechaza en las migraciones los índices que no
+-- declara. La invariante se garantiza en FocusSessionManager dentro de una transacción.
 CREATE UNIQUE INDEX uq_sesion_viva ON sesiones_foco ((1))
   WHERE estado IN ('ACTIVA', 'PAUSADA_POR_APP', 'LISTA_PARA_CIERRE');
 
@@ -207,6 +209,7 @@ CREATE TABLE pasos_rutina (
   CHECK (tipo_validacion <> 'TEMPORIZADOR' OR segundos_minimos > 0)
 );
 -- El orden es único solo entre pasos activos del perfil (los desactivados conservan su orden histórico).
+-- En la app (Room) se garantiza en DiaService.guardarPasosRutina; la migración v1→v2 elimina el índice.
 CREATE UNIQUE INDEX uq_pasos_orden_activo ON pasos_rutina (perfil_id, orden) WHERE activo = 1 AND deleted_at IS NULL;
 
 CREATE TABLE registro_rutina (

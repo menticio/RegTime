@@ -30,3 +30,20 @@ enum class TipoEvento {
   RELOJ,
   BLOQUEO,
 }
+
+enum class EstadoSesion {
+  ACTIVA,
+  PAUSADA_POR_APP,
+  LISTA_PARA_CIERRE,
+  COMPLETADA,
+  CANCELADA,
+  ABANDONADA;
+
+  /** Sesión viva: como máximo una a la vez (uq_sesion_viva en el DDL). */
+  val viva: Boolean
+    get() = this == ACTIVA || this == PAUSADA_POR_APP || this == LISTA_PARA_CIERRE
+}
+
+enum class MotivoCierreIntervalo { APP_PROHIBIDA, PAUSA_USUARIO, CIERRE, CANCELACION, REINICIO_PROCESO, REINICIO_RIGOR }
+
+enum class RespuestaRecordatorio { SI, AUN_NO, POSPONER, IGNORADO }
