@@ -72,7 +72,8 @@ data class AppClasificadaEntity(
 @Entity(
     tableName = "pasos_rutina",
     foreignKeys = [ForeignKey(entity = PerfilEntity::class, parentColumns = ["id"], childColumns = ["perfil_id"])],
-    indices = [Index(value = ["perfil_id", "orden"], unique = true)],
+    // El orden solo es único entre pasos activos: se valida en DiaService (SQLite no admite ese índice en Room).
+    indices = [Index(value = ["perfil_id", "orden"])],
 )
 data class PasoRutinaEntity(
     @PrimaryKey val id: String,

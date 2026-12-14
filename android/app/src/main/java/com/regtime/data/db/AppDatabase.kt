@@ -5,6 +5,7 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.regtime.data.db.dao.AppClasificadaDao
 import com.regtime.data.db.dao.AuditoriaDao
 import com.regtime.data.db.dao.CheckinDao
@@ -22,6 +23,15 @@ import com.regtime.data.db.entities.PerfilEntity
 import com.regtime.data.db.entities.RegistroRutinaEntity
 import com.regtime.data.db.entities.TareaEntity
 import com.regtime.data.db.entities.ZonaEntity
+
+/** Índices parciales del DDL que Room no sabe declarar. */
+private object IndicesParciales : RoomDatabase.Callback() {
+  override fun onCreate(db: SupportSQLiteDatabase) {
+    db.execSQL(
+        "CREATE UNIQUE INDEX IF NOT EXISTS uq_pasos_orden_activo ON pasos_rutina (perfil_id, orden) " +
+            "WHERE activo = 1 AND deleted_at IS NULL")
+  }
+}
 
 /**
  * Fuente de verdad local (ADR-002). Kotlin es el único escritor. WAL y claves foráneas activas.
@@ -71,6 +81,7 @@ abstract class AppDatabase : RoomDatabase() {
               instancia
                   ?: Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, NOMBRE)
                       .setJournalMode(JournalMode.WRITE_AHEAD_LOGGING)
+                      .addCallback(IndicesParciales)
                       .build()
                       .also { instancia = it }
             }

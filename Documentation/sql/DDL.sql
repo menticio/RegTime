@@ -204,9 +204,10 @@ CREATE TABLE pasos_rutina (
   synced_version INTEGER NOT NULL DEFAULT 0,
   deleted_at INTEGER,
   FOREIGN KEY (perfil_id) REFERENCES perfiles_horarios(id),
-  UNIQUE (perfil_id, orden),
   CHECK (tipo_validacion <> 'TEMPORIZADOR' OR segundos_minimos > 0)
 );
+-- El orden es único solo entre pasos activos del perfil (los desactivados conservan su orden histórico).
+CREATE UNIQUE INDEX uq_pasos_orden_activo ON pasos_rutina (perfil_id, orden) WHERE activo = 1 AND deleted_at IS NULL;
 
 CREATE TABLE registro_rutina (
   id TEXT PRIMARY KEY,

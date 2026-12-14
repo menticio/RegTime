@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "37fa0ab06c2d662c8cced6eb9aeebae6",
+    "identityHash": "34d5539f2c3f1476d731faa8b1a01ff7",
     "entities": [
       {
         "tableName": "perfiles_horarios",
@@ -460,13 +460,13 @@
         "indices": [
           {
             "name": "index_pasos_rutina_perfil_id_orden",
-            "unique": true,
+            "unique": false,
             "columnNames": [
               "perfil_id",
               "orden"
             ],
             "orders": [],
-            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_pasos_rutina_perfil_id_orden` ON `${TABLE_NAME}` (`perfil_id`, `orden`)"
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_pasos_rutina_perfil_id_orden` ON `${TABLE_NAME}` (`perfil_id`, `orden`)"
           }
         ],
         "foreignKeys": [
@@ -1091,7 +1091,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '37fa0ab06c2d662c8cced6eb9aeebae6')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '34d5539f2c3f1476d731faa8b1a01ff7')"
     ]
   }
 }
