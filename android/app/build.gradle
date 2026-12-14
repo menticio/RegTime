@@ -1,5 +1,6 @@
 apply plugin: "com.android.application"
 apply plugin: "org.jetbrains.kotlin.android"
+apply plugin: "com.google.devtools.ksp"
 apply plugin: "com.facebook.react"
 
 /**
@@ -107,6 +108,12 @@ android {
     }
 }
 
+ksp {
+    // ADR-002: esquema versionado; Documentation/sql/DDL.sql se contrasta con estos JSON.
+    arg("room.schemaLocation", "$projectDir/schemas")
+    arg("room.generateKotlin", "true")
+}
+
 dependencies {
     // The version of react-native is set by the React Native Gradle Plugin
     implementation("com.facebook.react:react-android")
@@ -116,6 +123,11 @@ dependencies {
     } else {
         implementation jscFlavor
     }
+
+    def roomVersion = "2.8.5"
+    implementation("androidx.room:room-runtime:$roomVersion")
+    implementation("androidx.room:room-ktx:$roomVersion")
+    ksp("androidx.room:room-compiler:$roomVersion")
 
     testImplementation("junit:junit:4.13.2")
 }
