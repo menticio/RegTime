@@ -63,6 +63,8 @@ export default function OnboardingPermisosScreen() {
             <Estado ok={permisos.serviceConnected} texto={`Servicio conectado (${fechaHora(permisos.serviceConnectedAt)})`} />
             <Estado ok={permisos.ignoringBatteryOptimizations} texto="Sin optimización de batería" />
             <Estado ok={permisos.notificationsEnabled} texto="Notificaciones permitidas" />
+            <Estado ok={permisos.ubicacionPrecisa} texto="Ubicación precisa (red Wi-Fi y tareas de ubicación)" />
+            <Estado ok={permisos.ubicacionSegundoPlano} texto="Ubicación todo el tiempo (contexto y geocercas)" />
           </Tarjeta>
         )}
         <Boton titulo="1. Info de la app (⋮ → Permitir ajustes restringidos)" variante="secundario" onPress={() => GuardModule.openAppDetailsSettings()} />
@@ -73,6 +75,21 @@ export default function OnboardingPermisosScreen() {
             titulo="4. Permitir notificaciones"
             variante="secundario"
             onPress={() => PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS).then(refrescar)}
+          />
+        )}
+        <Boton
+          titulo="5. Permitir ubicación precisa"
+          variante="secundario"
+          onPress={() => PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION).then(refrescar)}
+        />
+        {permisos?.ubicacionPrecisa && (
+          <Boton
+            titulo="6. Ubicación «Permitir todo el tiempo»"
+            variante="secundario"
+            onPress={() =>
+              // Android 11+ no muestra diálogo: lleva a los ajustes de ubicación de la app.
+              PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.ACCESS_BACKGROUND_LOCATION).then(refrescar)
+            }
           />
         )}
       </Seccion>

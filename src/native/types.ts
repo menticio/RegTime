@@ -57,12 +57,33 @@ export const ESTADO_TEXTO: Record<string, string> = {
   VENCIDA: 'Vencida',
 };
 
-export type TipoValidacionTarea = 'CONFIRMACION' | 'FOCUS_TIMER';
+export type TipoValidacionTarea = 'CONFIRMACION' | 'FOCUS_TIMER' | 'UBICACION';
 
-/** Métodos de validación disponibles al crear tareas (UBICACION y FOTO llegan en las Fases 3–4). */
+/** Métodos de validación disponibles al crear tareas (FOTO llega en la Fase 4). */
 export const VALIDACION_TAREA_TEXTO: Record<TipoValidacionTarea, string> = {
   CONFIRMACION: 'Confirmación',
   FOCUS_TIMER: 'Focus Timer',
+  UBICACION: 'Ubicación',
+};
+
+export type TipoZona = 'CASA' | 'EMPRESA';
+
+export const TIPO_ZONA_TEXTO: Record<TipoZona, string> = {
+  CASA: 'Casa',
+  EMPRESA: 'Empresa',
+};
+
+export const CONTEXTO_TEXTO: Record<string, string> = {
+  CASA: 'En casa',
+  EMPRESA: 'En la empresa',
+  TRANSITO: 'En tránsito',
+  DESCONOCIDO: 'Lugar desconocido',
+};
+
+export const FUENTE_TEXTO: Record<string, string> = {
+  WIFI: 'por Wi-Fi',
+  GEOCERCA: 'por geocerca',
+  NINGUNA: 'sin señal de zona',
 };
 
 export const ESTADO_SESION_TEXTO: Record<string, string> = {

@@ -1,6 +1,6 @@
 import React, {useEffect, useState} from 'react';
 import {Switch} from 'react-native';
-import GuardModule, {type AppInstalada, type TareaNativa} from '../native/NativeGuardModule';
+import GuardModule, {type AppInstalada, type TareaNativa, type ZonaNativa} from '../native/NativeGuardModule';
 import {
   CATEGORIA_TAREA_TEXTO,
   VALIDACION_TAREA_TEXTO,
@@ -16,6 +16,7 @@ export type BorradorTarea = {
   validacion: TipoValidacionTarea;
   minutos: string;
   apps: string[];
+  zonaId: string;
   requerida: boolean;
   critica: boolean;
   horaLimite: string;
@@ -27,6 +28,7 @@ export const borradorVacio = (categoria: CategoriaTarea = 'PROYECTO'): BorradorT
   validacion: 'CONFIRMACION',
   minutos: '25',
   apps: [],
+  zonaId: '',
   requerida: false,
   critica: false,
   horaLimite: '',
@@ -53,7 +55,7 @@ export function aTareaNativa(b: BorradorTarea): TareaNativa | string {
     origen: '',
     esTardia: false,
     motivoPosposicion: '',
-    zonaRequeridaId: '',
+    zonaRequeridaId: b.validacion === 'UBICACION' ? b.zonaId : '',
   };
 }
 
@@ -91,6 +93,7 @@ export function EditorTarea({
           <SelectorApps seleccion={valor.apps} onChange={apps => onChange({apps})} />
         </>
       )}
+      {valor.validacion === 'UBICACION' && <SelectorZona seleccion={valor.zonaId} onChange={zonaId => onChange({zonaId})} />}
       <Fila>
         <Texto tono="suave">★ Requerida para ocio</Texto>
         <Switch value={valor.requerida} onValueChange={v => onChange({requerida: v})} />
@@ -131,6 +134,29 @@ function SelectorApps({seleccion, onChange}: {seleccion: string[]; onChange: (ap
       <Fila>
         {apps.map(a => (
           <Chip key={a.packageName} texto={a.label} activo={seleccion.includes(a.packageName)} onPress={() => alternar(a.packageName)} />
+        ))}
+      </Fila>
+    </>
+  );
+}
+
+/** Zona donde se valida una tarea UBICACION (se configuran en la pestaña Zonas). */
+function SelectorZona({seleccion, onChange}: {seleccion: string; onChange: (zonaId: string) => void}) {
+  const [zonas, setZonas] = useState<ZonaNativa[]>([]);
+
+  useEffect(() => {
+    GuardModule.listarZonas()
+      .then(setZonas)
+      .catch(() => setZonas([]));
+  }, []);
+
+  return (
+    <>
+      <Texto tono="suave">Zona donde se valida</Texto>
+      {zonas.length === 0 && <Texto tono="aviso">Primero crea una zona en la pestaña Zonas.</Texto>}
+      <Fila>
+        {zonas.map(z => (
+          <Chip key={z.id} texto={z.nombre} activo={seleccion === z.id} onPress={() => onChange(z.id)} />
         ))}
       </Fila>
     </>

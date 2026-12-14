@@ -4,7 +4,7 @@ import {aTareaNativa, borradorVacio, EditorTarea, type BorradorTarea} from '../c
 import {Boton, Campo, Fila, MensajeError, Seccion, Tarjeta, Texto, Titulo} from '../components/ui';
 import GuardModule, {type TareaNativa} from '../native/NativeGuardModule';
 import {mensajeDeError} from '../native/errors';
-import {ESTADO_TEXTO, FASE_TEXTO, FRANJA_TEXTO, MOTIVO_TEXTO} from '../native/types';
+import {CONTEXTO_TEXTO, ESTADO_TEXTO, FASE_TEXTO, FRANJA_TEXTO, MOTIVO_TEXTO} from '../native/types';
 import {useEstadoDia} from '../native/useEstadoDia';
 import {formatoHora} from '../utils/hora';
 import {estilosPantalla} from './estilos';
@@ -16,6 +16,8 @@ export default function HomeEstadoScreen({irA}: {irA: (tab: string) => void}) {
   const [posponiendo, setPosponiendo] = useState<string | null>(null);
   const [motivo, setMotivo] = useState('');
   const [adHoc, setAdHoc] = useState<BorradorTarea | null>(null);
+  const [sinSenal, setSinSenal] = useState<string | null>(null);
+  const [alternativa, setAlternativa] = useState('');
 
   const cargarTareas = useCallback(async () => {
     try {
@@ -42,6 +44,24 @@ export default function HomeEstadoScreen({irA}: {irA: (tab: string) => void}) {
   };
 
   const confirmar = (id: string) => accion(() => GuardModule.confirmarTarea(id, ''));
+
+  /** CU-05: valida en la zona; si no hay señal se ofrece la alternativa técnica (RN-06). */
+  const validarUbicacion = async (id: string, alternativaTecnica = '') => {
+    let resultado = '';
+    const ok = await accion(async () => {
+      resultado = await GuardModule.completarTareaUbicacion(id, alternativaTecnica);
+    });
+    if (!ok) {
+      return;
+    }
+    if (resultado === 'SIN_SENAL') {
+      setSinSenal(id);
+      setErrorAccion('No hubo señal de ubicación. Reintenta o registra la alternativa que completaste.');
+    } else {
+      setSinSenal(null);
+      setAlternativa('');
+    }
+  };
 
   const posponer = async (id: string) => {
     if (await accion(() => GuardModule.posponerTarea(id, motivo))) {
@@ -75,6 +95,7 @@ export default function HomeEstadoScreen({irA}: {irA: (tab: string) => void}) {
             <Texto tono="suave">
               {estado.fechaLogica} · {FRANJA_TEXTO[estado.franja] ?? estado.franja} · Perfil {estado.perfilNombre}
             </Texto>
+            <Texto tono={estado.contexto === 'EMPRESA' ? 'aviso' : 'suave'}>{CONTEXTO_TEXTO[estado.contexto] ?? estado.contexto}</Texto>
             {estado.modoEstricto && <Texto tono="aviso">Modo estricto activo (no hubo check-in a tiempo)</Texto>}
             {estado.concesionHastaMs > 0 && (
               <Texto tono="bien">Ocio concedido hasta las {formatoHora(estado.concesionHastaMs)}</Texto>
@@ -118,6 +139,17 @@ export default function HomeEstadoScreen({irA}: {irA: (tab: string) => void}) {
                   {t.motivoPosposicion !== '' && <Texto tono="suave">Pospuesta: {t.motivoPosposicion}</Texto>}
                   {abierta && t.tipoValidacion === 'CONFIRMACION' && (
                     <Boton titulo="Marcar como hecha" onPress={() => confirmar(t.id)} />
+                  )}
+                  {abierta && t.tipoValidacion === 'UBICACION' && t.estado !== 'PENDIENTE_VALIDACION_TECNICA' && (
+                    <>
+                      <Boton titulo="Validar en la zona" onPress={() => validarUbicacion(t.id)} />
+                      {sinSenal === t.id && (
+                        <>
+                          <Campo etiqueta="Alternativa que completaste" value={alternativa} onChangeText={setAlternativa} />
+                          <Boton titulo="Registrar alternativa" variante="secundario" onPress={() => validarUbicacion(t.id, alternativa)} />
+                        </>
+                      )}
+                    </>
                   )}
                   {abierta && t.tipoValidacion === 'FOCUS_TIMER' && (
                     <Boton titulo={t.estado === 'EN_PROGRESO' ? 'Ver sesión de foco' : 'Iniciar foco'} onPress={() => irA('focus')} />

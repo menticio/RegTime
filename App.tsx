@@ -8,6 +8,7 @@ import HomeEstadoScreen from './src/screens/HomeEstadoScreen';
 import OnboardingPermisosScreen from './src/screens/OnboardingPermisosScreen';
 import PerfilScreen from './src/screens/PerfilScreen';
 import RutinaMatutinaScreen from './src/screens/RutinaMatutinaScreen';
+import ZonasScreen from './src/screens/ZonasScreen';
 
 const TABS = [
   {id: 'hoy', texto: 'Hoy'},
@@ -15,6 +16,7 @@ const TABS = [
   {id: 'rutina', texto: 'Rutina'},
   {id: 'checkin', texto: 'Check-in'},
   {id: 'apps', texto: 'Apps'},
+  {id: 'zonas', texto: 'Zonas'},
   {id: 'perfil', texto: 'Perfil'},
   {id: 'permisos', texto: 'Permisos'},
 ] as const;
@@ -35,13 +37,16 @@ export default function App() {
         {tab === 'rutina' && <RutinaMatutinaScreen />}
         {tab === 'checkin' && <CheckInNocturnoScreen />}
         {tab === 'apps' && <ClasificarAppsScreen />}
+        {tab === 'zonas' && <ZonasScreen />}
         {tab === 'perfil' && <PerfilScreen />}
         {tab === 'permisos' && <OnboardingPermisosScreen />}
       </View>
       <View style={s.barra}>
         {TABS.map(t => (
           <Pressable key={t.id} accessibilityRole="tab" onPress={() => setTab(t.id)} style={s.tab}>
-            <Text style={[s.tabTexto, tab === t.id && s.tabActivo]}>{t.texto}</Text>
+            <Text numberOfLines={1} style={[s.tabTexto, tab === t.id && s.tabActivo]}>
+              {t.texto}
+            </Text>
           </Pressable>
         ))}
       </View>
@@ -54,6 +59,6 @@ const s = StyleSheet.create({
   pantalla: {flex: 1},
   barra: {flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colores.borde, paddingBottom: 16},
   tab: {flex: 1, alignItems: 'center', paddingVertical: 12},
-  tabTexto: {color: colores.suave, fontSize: 12},
+  tabTexto: {color: colores.suave, fontSize: 11},
   tabActivo: {color: colores.acento, fontWeight: '700'},
 });
