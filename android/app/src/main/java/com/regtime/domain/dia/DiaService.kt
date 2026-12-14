@@ -61,6 +61,8 @@ data class TareaNueva(
     val minutosRequeridos: Int? = null,
     /** Lista blanca del Focus Timer (package names). */
     val appsPermitidas: List<String> = emptyList(),
+    /** UBICACION: zona donde se valida. */
+    val zonaRequeridaId: String? = null,
 )
 
 data class PasoNuevo(
@@ -78,7 +80,7 @@ class DiaService(private val db: AppDatabase, private val repo: DaySnapshotRepos
 
   companion object {
     /** Métodos de validación de tareas implementados hasta ahora; el resto llega en fases posteriores. */
-    val TIPOS_TAREA_DISPONIBLES = setOf(TipoValidacion.CONFIRMACION, TipoValidacion.FOCUS_TIMER)
+    val TIPOS_TAREA_DISPONIBLES = setOf(TipoValidacion.CONFIRMACION, TipoValidacion.FOCUS_TIMER, TipoValidacion.UBICACION)
 
     /** RN-08: tareas que se pueden posponer por día lógico. */
     const val CUPO_POSPOSICION = 1
@@ -335,6 +337,7 @@ class DiaService(private val db: AppDatabase, private val repo: DaySnapshotRepos
         PerfilResolver.efectivo(db.perfiles().activos(), objetivo, db.perfiles().override(objetivo)?.perfilId)
             ?: dia.perfil
     validarTareas(tareas, perfilObjetivo, objetivo)
+    validarZonas(tareas)
 
     val limiteHoy = DayClock.instanteLimiteNoche(dia.fecha, PerfilResolver.horario(dia.perfil), s.ahora.zone)
     val aTiempo = objetivo == dia.fecha.plusDays(1) && s.ahora.wallMs < limiteHoy
@@ -375,6 +378,17 @@ class DiaService(private val db: AppDatabase, private val repo: DaySnapshotRepos
       throw ReglaException.validacion("«${t.titulo}» necesita entre 1 y 480 minutos de foco")
     }
     if (t.esCritica && t.horaLimite == null) throw ReglaException.validacion("«${t.titulo}» es crítica: indica la hora límite")
+    if (t.tipoValidacion == TipoValidacion.UBICACION && t.zonaRequeridaId.isNullOrBlank()) {
+      throw ReglaException.validacion("«${t.titulo}» necesita una zona")
+    }
+  }
+
+  /** La zona de una tarea UBICACION debe existir (RN-03). */
+  private suspend fun validarZonas(tareas: List<TareaNueva>) {
+    val zonas = db.zonas().activas().map { it.id }.toSet()
+    tareas.filter { it.tipoValidacion == TipoValidacion.UBICACION }.forEach {
+      if (it.zonaRequeridaId !in zonas) throw ReglaException.validacion("La zona de «${it.titulo}» no existe")
+    }
   }
 
   private fun nuevaTarea(t: TareaNueva, fecha: LocalDate, perfil: PerfilEntity, origen: OrigenTarea, ahora: TimePoint) =
@@ -389,6 +403,7 @@ class DiaService(private val db: AppDatabase, private val repo: DaySnapshotRepos
               t.appsPermitidas.takeIf { t.tipoValidacion == TipoValidacion.FOCUS_TIMER && it.isNotEmpty() }?.let {
                 JSONArray(it.distinct()).toString()
               },
+          zonaRequeridaId = t.zonaRequeridaId.takeIf { t.tipoValidacion == TipoValidacion.UBICACION },
           requeridaParaOcio = t.requeridaParaOcio,
           esCritica = t.esCritica,
           horaLimite = t.horaLimite?.let { Vencimiento.instante(fecha, it, perfil.horaDespertar, ahora.zone) },
@@ -422,6 +437,7 @@ class DiaService(private val db: AppDatabase, private val repo: DaySnapshotRepos
   /** CU-11: obligación nueva durante el día. Nunca se eliminan tareas del día (RN-08). */
   suspend fun agregarTareaAdHoc(t: TareaNueva): TareaEntity {
     validarTarea(t)
+    validarZonas(listOf(t))
     val dia = repo.resolverDia()
     val tarea = nuevaTarea(t, dia.fecha, dia.perfil, OrigenTarea.AD_HOC, dia.ahora)
     if (tarea.horaLimite != null && tarea.horaLimite <= dia.ahora.wallMs) {
