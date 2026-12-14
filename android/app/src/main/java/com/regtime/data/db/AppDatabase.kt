@@ -17,6 +17,7 @@ import com.regtime.data.db.dao.PerfilDao
 import com.regtime.data.db.dao.RecordatorioDao
 import com.regtime.data.db.dao.RutinaDao
 import com.regtime.data.db.dao.TareaDao
+import com.regtime.data.db.dao.ZonaDao
 import com.regtime.data.db.entities.AppClasificadaEntity
 import com.regtime.data.db.entities.CheckinNocturnoEntity
 import com.regtime.data.db.entities.ConcesionEntity
@@ -30,6 +31,7 @@ import com.regtime.data.db.entities.RegistroRutinaEntity
 import com.regtime.data.db.entities.SesionFocoEntity
 import com.regtime.data.db.entities.TareaEntity
 import com.regtime.data.db.entities.ZonaEntity
+import com.regtime.data.db.entities.ZonaWifiEntity
 
 /**
  * v1 → v2. Room valida en cada migración los índices de cada tabla contra las entidades y rechaza
@@ -48,10 +50,11 @@ class Migracion1a2 : AutoMigrationSpec {
  * Cada cambio de esquema = nueva versión + migración + JSON exportado en app/schemas.
  */
 @Database(
-    version = 2,
+    version = 3,
     exportSchema = true,
-    // v2 (Fase 2): solo tablas nuevas, sin cambios en las existentes.
-    autoMigrations = [AutoMigration(from = 1, to = 2, spec = Migracion1a2::class)],
+    // v2 (Fase 2) y v3 (Fase 3): solo tablas nuevas, sin cambios en las existentes.
+    autoMigrations =
+        [AutoMigration(from = 1, to = 2, spec = Migracion1a2::class), AutoMigration(from = 2, to = 3)],
     entities =
         [
             PerfilEntity::class,
@@ -67,6 +70,7 @@ class Migracion1a2 : AutoMigrationSpec {
             SesionFocoEntity::class,
             IntervaloFocoEntity::class,
             RecordatorioEntity::class,
+            ZonaWifiEntity::class,
         ],
 )
 @TypeConverters(Converters::class)
@@ -88,6 +92,8 @@ abstract class AppDatabase : RoomDatabase() {
   abstract fun focus(): FocusDao
 
   abstract fun recordatorios(): RecordatorioDao
+
+  abstract fun zonas(): ZonaDao
 
   companion object {
     private const val NOMBRE = "regtime.db"

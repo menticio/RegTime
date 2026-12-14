@@ -19,6 +19,8 @@ import com.regtime.data.db.entities.RegistroRutinaEntity
 import com.regtime.data.db.entities.SesionFocoEntity
 import com.regtime.data.db.entities.TareaEntity
 import com.regtime.data.db.entities.TipoEvento
+import com.regtime.data.db.entities.ZonaEntity
+import com.regtime.data.db.entities.ZonaWifiEntity
 import java.time.LocalDate
 
 @Dao
@@ -154,4 +156,22 @@ interface AuditoriaDao {
 
   @Query("SELECT * FROM eventos_auditoria WHERE fecha_logica = :fecha ORDER BY ocurrido_en DESC LIMIT :limite")
   suspend fun delDia(fecha: LocalDate, limite: Int): List<EventoAuditoriaEntity>
+
+  @Query("SELECT * FROM eventos_auditoria WHERE tipo = :tipo ORDER BY ocurrido_en DESC LIMIT 1")
+  suspend fun ultimo(tipo: TipoEvento): EventoAuditoriaEntity?
+}
+
+@Dao
+interface ZonaDao {
+  @Query("SELECT * FROM zonas_contexto WHERE deleted_at IS NULL ORDER BY nombre") suspend fun activas(): List<ZonaEntity>
+
+  @Query("SELECT * FROM zonas_contexto WHERE id = :id") suspend fun porId(id: String): ZonaEntity?
+
+  @Upsert suspend fun upsert(zona: ZonaEntity)
+
+  @Query("SELECT * FROM zonas_wifi") suspend fun redes(): List<ZonaWifiEntity>
+
+  @Query("DELETE FROM zonas_wifi WHERE zona_id = :zonaId") suspend fun borrarRedes(zonaId: String)
+
+  @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insertarRedes(redes: List<ZonaWifiEntity>)
 }

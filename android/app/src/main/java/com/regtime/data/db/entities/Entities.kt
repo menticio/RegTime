@@ -231,3 +231,22 @@ data class RecordatorioEntity(
     val respuesta: RespuestaRecordatorio? = null,
     @Embedded val sync: SyncMeta,
 )
+
+// ---------- Esquema v3 (Fase 3) ----------
+
+/** Redes Wi-Fi de una zona (varias por zona). No se sincroniza (privacidad de ubicación). */
+@Entity(
+    tableName = "zonas_wifi",
+    primaryKeys = ["zona_id", "ssid"],
+    foreignKeys =
+        [
+            ForeignKey(
+                entity = ZonaEntity::class,
+                parentColumns = ["id"],
+                childColumns = ["zona_id"],
+                onDelete = ForeignKey.CASCADE)],
+)
+data class ZonaWifiEntity(
+    @ColumnInfo(name = "zona_id") val zonaId: String,
+    val ssid: String,
+)

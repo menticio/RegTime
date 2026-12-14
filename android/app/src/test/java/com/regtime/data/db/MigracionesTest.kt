@@ -42,6 +42,24 @@ class MigracionesTest {
     }
   }
 
+  @Test
+  fun `v2 a v3 crea zonas_wifi con borrado en cascada`() {
+    helper.createDatabase(DB, 2).use { db ->
+      db.execSQL(
+          "INSERT INTO zonas_contexto (id, nombre, tipo_contexto, radio_metros, created_at, updated_at, version, " +
+              "synced_version) VALUES ('z1', 'Casa', 'CASA', 150, 1, 1, 1, 0)")
+    }
+    helper.runMigrationsAndValidate(DB, 3, true).use { db ->
+      db.execSQL("PRAGMA foreign_keys = ON")
+      db.execSQL("INSERT INTO zonas_wifi (zona_id, ssid) VALUES ('z1', 'MiCasa')")
+      db.execSQL("DELETE FROM zonas_contexto WHERE id = 'z1'")
+      db.query("SELECT COUNT(*) FROM zonas_wifi").use {
+        it.moveToFirst()
+        assertEquals(0, it.getInt(0))
+      }
+    }
+  }
+
   private companion object {
     const val DB = "migracion-test.db"
   }
