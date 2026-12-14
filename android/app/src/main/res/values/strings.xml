@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">RegTime</string>
+    <string name="accessibility_service_label">RegTime · Guardián</string>
+    <string name="accessibility_service_description">RegTime detecta qué app se abre para bloquear el entretenimiento hasta que cumplas tus prioridades del día. No lee el contenido de la pantalla.</string>
 </resources>

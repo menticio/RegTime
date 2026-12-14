@@ -33,5 +33,28 @@
             <category android:name="android.intent.category.LAUNCHER" />
         </intent-filter>
       </activity>
+
+      <!-- ADR-006: pantalla de bloqueo nativa, en su propia tarea y fuera de recientes. -->
+      <activity
+        android:name=".platform.block.BlockActivity"
+        android:exported="false"
+        android:launchMode="singleTask"
+        android:taskAffinity="com.regtime.block"
+        android:excludeFromRecents="true"
+        android:theme="@style/BlockTheme" />
+
+      <!-- ADR-006: único detector de app en primer plano. -->
+      <service
+        android:name=".platform.monitor.GuardAccessibilityService"
+        android:label="@string/accessibility_service_label"
+        android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
+        android:exported="true">
+        <intent-filter>
+          <action android:name="android.accessibilityservice.AccessibilityService" />
+        </intent-filter>
+        <meta-data
+          android:name="android.accessibilityservice"
+          android:resource="@xml/guard_accessibility_service" />
+      </service>
     </application>
 </manifest>
