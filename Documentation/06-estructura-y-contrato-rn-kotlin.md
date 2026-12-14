@@ -69,7 +69,7 @@ RegTime/
 
 Fuente de verdad: `src/native/NativeGuardModule.ts`. Los enums viajan como `string` y se tipan en `src/native/types.ts`.
 
-### Implementados (Fases 0–2)
+### Implementados (Fases 0–3)
 
 | Comando | Descripción |
 |---|---|
@@ -83,10 +83,13 @@ Fuente de verdad: `src/native/NativeGuardModule.ts`. Los enums viajan como `stri
 | `getPasosRutina()` / `guardarPasosRutina(pasos)` | Plantilla de rutina del perfil efectivo con el estado de hoy. |
 | `iniciarPasoRutina(pasoId)` / `completarPasoRutina(pasoId, alternativaTecnica)` | Temporizador medido en Kotlin; alternativa técnica (RN-06). |
 | `forzarPerfilHoy(perfilId, motivo)` / `getPerfilForzadoHoy()` | Override del perfil para el día lógico actual (RF-01); `perfilId = ''` lo quita. |
-| `registrarCheckin(tareas): fechaObjetivo` | Valida min/max, requerida para ocio, sellado RN-08. Métodos disponibles: `CONFIRMACION` y `FOCUS_TIMER` (1–480 min, lista blanca opcional); una tarea crítica exige hora límite. |
+| `registrarCheckin(tareas): fechaObjetivo` | Valida min/max, requerida para ocio, sellado RN-08. Métodos disponibles: `CONFIRMACION`, `FOCUS_TIMER` (1–480 min, lista blanca opcional) y `UBICACION` (zona existente); una tarea crítica exige hora límite. |
 | `getTareasHoy()` / `confirmarTarea(tareaId, nota)` | Tareas del día lógico (persiste `VENCIDA` al leer); confirmación de `CONFIRMACION` (marca tardía si pasó la hora límite). |
 | `agregarTareaAdHoc(tarea)` / `posponerTarea(tareaId, motivo)` | CU-11 (nunca se eliminan tareas); RN-08: 1 posposición por día, nunca de una tarea requerida para ocio. |
 | `responderRecordatorio(tareaId, respuesta)` | CU-06: `SI` (solo confirma `CONFIRMACION`), `AUN_NO`, `POSPONER`. |
+| `completarTareaUbicacion(tareaId, alternativaTecnica)` | CU-05 / RF-09: Wi-Fi de la zona o GPS dentro del radio; *mock* rechazado y auditado como `MANIPULACION`. Devuelve `VERIFICADA`, `SIN_SENAL` (fallo técnico registrado) o `PENDIENTE_VALIDACION_TECNICA` (alternativa, solo tras un fallo). |
+| `listarZonas()` / `guardarZona(zona)` / `eliminarZona(zonaId)` | RF-03: zonas `CASA`/`EMPRESA` con redes Wi-Fi y/o geocerca (radio 100–5000 m). Guardar o eliminar re-registra las geocercas. |
+| `getContexto()` / `getLecturaActual()` | Contexto vigente y su fuente (`WIFI`, `GEOCERCA`, `NINGUNA`); SSID y ubicación actuales para configurar zonas. |
 | `getFocus()` / `iniciarFocus(tareaId)` / `pausarFocus()` / `reanudarFocus()` / `cancelarFocus()` / `cerrarFocus(nota)` | CU-04. `getFocus` devuelve `sesionId = ''` si no hay sesión viva. Cerrar exige el tiempo mínimo y una nota. |
 | `getSpikeLog(limit)` / `clearSpikeLog()` | Diagnóstico de la Fase 0 (latencia y ciclo de vida del servicio). |
 
@@ -94,8 +97,7 @@ Fuente de verdad: `src/native/NativeGuardModule.ts`. Los enums viajan como `stri
 
 | Comando | Fase |
 |---|---|
-| `completarTarea(tareaId, evidencia)` (UBICACION / FOTO) | 3–4 |
-| `guardarZonas(zonas)` / `getContexto()` | 3 |
+| `completarTarea(tareaId, evidencia)` (FOTO) | 4 |
 | `solicitarReto(packageName \| null)` / `responderReto(retoId, respuesta, modalidad)` | 4 |
 | `getMetricas(rango)` / `getEstadoSync()` / `forzarSync()` | 5 |
 | `reportarFalsoPositivo(strikeId)` | 6 |

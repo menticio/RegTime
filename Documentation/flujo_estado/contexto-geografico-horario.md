@@ -26,3 +26,12 @@
 - `EMPRESA` × cualquier franja → regla `CONTEXTO_LABORAL`.
 - `TRANSITO` → retos de inglés en modo práctica (sin concesión) si están habilitados.
 - `DESCANSO` × cualquier contexto → regla `HORARIO_DESCANSO`.
+
+## 4. Implementación (Fase 3)
+- **`ContextTracker`** guarda las señales en memoria y deriva el contexto al leer (`ContextoDeriver`, función pura). Cada transición se audita con las señales en `payload_json`; tras la muerte del proceso se restauran desde el último evento `CONTEXTO`.
+- **Prioridad:** el Wi-Fi manda sobre la geocerca. Un SSID ilegible (`<unknown ssid>`, sin permiso de ubicación), desconocido o presente en zonas de tipos distintos no cuenta como zona; estar dentro de geocercas `CASA` y `EMPRESA` a la vez tampoco (RN-03).
+- **`TRANSITO`:** salida de una zona hace ≤ 3 h, en `MANANA`/`JORNADA`/`TARDE_NOCHE` (franja del instante de la salida) y en un **día laboral**, entendido como un día cuyo perfil efectivo tiene jornada. Un fin de semana sin jornada fuera de zonas queda `DESCONOCIDO`.
+- **Señales:** `WifiContextSource` (`NetworkCallback`; en Android 12+ con `FLAG_INCLUDE_LOCATION_INFO`). `GeofenceSource` registra geocercas de Play Services con disparo inicial `ENTER | EXIT` para corregir señales restauradas; se re-registran al iniciar el proceso, tras el arranque o una actualización de la app (`BootReceiver`), al guardar zonas y en cada health-check (15 min).
+- **Validación de tareas `UBICACION`:** primero el SSID de la zona; si no, una lectura puntual de `LocationManager` (timeout 15 s, sin Play Services). Dentro del radio → `VERIFICADA`. *Mock* → rechazo y evento `MANIPULACION`. Sin lectura o precisión peor que `max(radio, 100 m)` → fallo técnico; solo entonces se acepta la alternativa (RN-06, cupo RN-09).
+- **Permisos:** ubicación precisa para leer el SSID y validar tareas; "Permitir todo el tiempo" para recibir el SSID en segundo plano y para las geocercas.
+
