@@ -1,0 +1,29 @@
+package com.regtime
+
+import android.content.Context
+import com.regtime.data.db.AppDatabase
+import com.regtime.data.repo.DaySnapshotRepository
+import com.regtime.domain.access.AccessPolicy
+import com.regtime.domain.dia.DiaService
+import com.regtime.platform.monitor.HardAllowlist
+import com.regtime.platform.time.AndroidClock
+
+/**
+ * Grafo de dependencias mínimo (sin framework de DI): una sola instancia por proceso compartida
+ * por el servicio de accesibilidad y el módulo del puente.
+ */
+class AppGraph private constructor(context: Context) {
+  val db: AppDatabase = AppDatabase.get(context)
+  val clock = AndroidClock(context)
+  val listaDura = HardAllowlist(context)
+  val snapshots = DaySnapshotRepository(db, clock) { listaDura.get() }
+  val accessPolicy = AccessPolicy(db, snapshots)
+  val dia = DiaService(db, snapshots)
+
+  companion object {
+    @Volatile private var instancia: AppGraph? = null
+
+    fun get(context: Context): AppGraph =
+        instancia ?: synchronized(this) { instancia ?: AppGraph(context.applicationContext).also { instancia = it } }
+  }
+}

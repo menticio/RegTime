@@ -8,16 +8,14 @@ import org.json.JSONObject
 /**
  * Almacén mínimo para el spike de la Fase 0 (sin Room todavía).
  *
- * - Lista de paquetes a bloquear.
  * - Estado de conexión del servicio de accesibilidad.
  * - Log circular de eventos (bloqueos con latencia y ciclo de vida del servicio)
  *   para medir latencia y supervivencia nocturna.
  *
- * Se reemplaza por Room en la Fase 1.
+ * La lista de bloqueo del spike se sustituyó por la clasificación de apps en Room (Fase 1).
  */
 object SpikeStore {
   private const val PREFS = "regtime_spike"
-  private const val KEY_BLOCKED = "blocked_packages"
   private const val KEY_CONNECTED = "service_connected"
   private const val KEY_CONNECTED_AT = "service_connected_at"
   private const val KEY_LOG = "log"
@@ -33,20 +31,8 @@ object SpikeStore {
 
   private val lock = Any()
 
-  @Volatile private var blockedCache: Set<String>? = null
-
   private fun prefs(context: Context): SharedPreferences =
       context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-
-  fun blockedPackages(context: Context): Set<String> =
-      blockedCache ?: (prefs(context).getStringSet(KEY_BLOCKED, emptySet())?.toSet() ?: emptySet())
-          .also { blockedCache = it }
-
-  fun setBlockedPackages(context: Context, packages: Collection<String>) {
-    val set = packages.filter { it.isNotBlank() }.toSet()
-    prefs(context).edit().putStringSet(KEY_BLOCKED, set).apply()
-    blockedCache = set
-  }
 
   fun setServiceConnected(context: Context, connected: Boolean) {
     val editor = prefs(context).edit().putBoolean(KEY_CONNECTED, connected)

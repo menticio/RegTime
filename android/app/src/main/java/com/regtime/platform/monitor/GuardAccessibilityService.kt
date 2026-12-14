@@ -4,13 +4,11 @@ import android.accessibilityservice.AccessibilityService
 import android.content.Intent
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
-import com.regtime.data.db.AppDatabase
-import com.regtime.data.repo.DaySnapshotRepository
+import com.regtime.AppGraph
 import com.regtime.domain.access.AccessPolicy
 import com.regtime.domain.gatekeeper.Accion
 import com.regtime.platform.block.BlockActivity
 import com.regtime.platform.diagnostics.SpikeStore
-import com.regtime.platform.time.AndroidClock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -34,17 +32,14 @@ class GuardAccessibilityService : AccessibilityService() {
 
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
   private lateinit var policy: AccessPolicy
-  private lateinit var listaDura: HardAllowlist
   private var paqueteActual: String? = null
   private var evaluacion: Job? = null
 
   override fun onServiceConnected() {
     super.onServiceConnected()
-    listaDura = HardAllowlist(this)
-    val db = AppDatabase.get(this)
-    val repo = DaySnapshotRepository(db, AndroidClock(this)) { listaDura.get() }
-    policy = AccessPolicy(db, repo)
-    scope.launch(Dispatchers.IO) { repo.asegurarPerfilPorDefecto() }
+    val graph = AppGraph.get(this)
+    policy = graph.accessPolicy
+    scope.launch(Dispatchers.IO) { graph.snapshots.asegurarPerfilPorDefecto() }
     SpikeStore.setServiceConnected(this, true)
     SpikeStore.append(this, SpikeStore.TYPE_SERVICE_CONNECTED)
   }
