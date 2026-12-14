@@ -57,6 +57,10 @@ interface CheckinDao {
   suspend fun para(fecha: LocalDate): CheckinNocturnoEntity?
 
   @Insert(onConflict = OnConflictStrategy.ABORT) suspend fun insertar(checkin: CheckinNocturnoEntity)
+
+  /** El primer día de uso no hay check-in previo: no se penaliza con modo estricto. */
+  @Query("SELECT EXISTS(SELECT 1 FROM checkins_nocturnos WHERE fecha_logica_objetivo < :fecha AND deleted_at IS NULL)")
+  suspend fun hayAnteriorA(fecha: LocalDate): Boolean
 }
 
 @Dao
