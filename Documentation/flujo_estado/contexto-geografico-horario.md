@@ -17,8 +17,8 @@
 ## 2. Franja horaria (tiempo, derivada del perfil efectivo)
 | Franja | Rango por defecto | Efecto principal |
 |---|---|---|
-| `MANANA` | hora_despertar → inicio de jornada | Prioriza la rutina matutina. |
-| `JORNADA` | horario laboral del perfil (ej. 08:00–17:00) | Seguimiento de obligaciones `EMPRESA`. |
+| `MANANA` | hora_despertar → `jornada_inicio` (o 12:00 si el perfil no tiene jornada) | Prioriza la rutina matutina. |
+| `JORNADA` | `jornada_inicio` → `jornada_fin` (ej. 08:00–17:00); no existe si el perfil no tiene jornada | Seguimiento de obligaciones `EMPRESA`. |
 | `TARDE_NOCHE` | fin de jornada → hora_limite_noche | Cierre de tareas, ventana de ocio condicional, check-in nocturno. |
 | `DESCANSO` | hora_limite_noche → hora_despertar | Entretenimiento bloqueado; pertenece al día lógico anterior. |
 

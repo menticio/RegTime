@@ -67,34 +67,42 @@ RegTime/
 
 ## 3. Comandos (RN → Kotlin)
 
-| Comando | Fase | Descripción |
-|---|---|---|
-| `getEstadoDia(): EstadoDia` | 1 | Fase derivada, contexto, motivos de bloqueo, strikes/ciclo, `bloqueadoHasta`, concesión vigente, conteos de tareas. |
-| `getEstadoPermisos(): Permisos` | 1 | Estado de cada permiso requerido por los módulos activos. |
-| `abrirAjustePermiso(tipo)` | 1 | Abre la pantalla de ajustes correspondiente. |
-| `listarAppsInstaladas(): AppInstalada[]` | 1 | Apps con launcher, excluyendo la lista dura. |
-| `clasificarApps(apps: AppClasificada[])` | 1 | Guarda categoría y riesgo visual. |
-| `listarPerfiles()` / `guardarPerfil(perfil)` | 1 | CRUD de perfiles; valida solapes de días. |
-| `forzarPerfilHoy(perfilId, motivo)` | 1 | Override del día lógico. |
-| `getPasosRutina()` / `guardarPasosRutina(pasos)` | 1 | Plantilla de rutina del perfil efectivo. |
-| `completarPasoRutina(pasoId, evidencia)` | 1 | Kotlin decide `COMPLETADO` o `PENDIENTE_VALIDACION_TECNICA`. |
-| `registrarCheckin(tareas: TareaNueva[])` | 1 | Valida min/max, requerida_para_ocio y sellado (RN-08). |
-| `getTareas(fechaLogica)` | 1 | Tareas del día con estado. |
-| `agregarTareaAdHoc(tarea)` | 2 | CU-11. |
-| `posponerTarea(tareaId, motivo)` | 2 | Respeta cupo RN-08. |
-| `completarTarea(tareaId, evidencia)` | 2 | `CONFIRMACION` / `UBICACION` / `FOTO`; Kotlin valida. |
-| `iniciarFocus(tareaId)` | 2 | La lista blanca sale de la tarea. |
-| `pausarFocus()` / `reanudarFocus()` / `cancelarFocus()` | 2 | |
-| `cerrarFocus(nota)` | 2 | Solo en `LISTA_PARA_CIERRE`. |
-| `responderRecordatorio(tareaId, respuesta)` | 2 | CU-06. |
-| `guardarZonas(zonas: Zona[])` / `getContexto()` | 3 | Zonas con SSIDs. |
-| `solicitarReto(packageName \| null)` | 4 | Devuelve el reto **sin** la respuesta. `null` = práctica. |
-| `responderReto(retoId, respuesta, modalidad)` | 4 | Kotlin evalúa y, si corresponde, crea la concesión. |
-| `getMetricas(rango)` | 5 | Agregados desde Room. |
-| `getEstadoSync()` / `forzarSync()` | 5 | El sync corre en Kotlin. |
-| `reportarFalsoPositivo(strikeId)` | 6 | No revierte el strike. |
+Fuente de verdad: `src/native/NativeGuardModule.ts`. Los enums viajan como `string` y se tipan en `src/native/types.ts`.
+
+### Implementados (Fases 0–1)
+
+| Comando | Descripción |
+|---|---|
+| `ping(): string` | Prueba del puente. |
+| `getEstadoDia(): EstadoDiaNativo` | Fecha lógica, fase derivada, franja, motivos sin ocio, modo estricto, perfil, progreso de rutina y tareas, check-in de la noche, fecha objetivo del check-in, concesión vigente. |
+| `getPermisos(): Permisos` | Accesibilidad habilitada/conectada, batería, notificaciones, dispositivo. |
+| `openAccessibilitySettings()` / `openAppDetailsSettings()` / `requestIgnoreBatteryOptimizations()` | Accesos directos de onboarding (CU-12). |
+| `listarAppsInstaladas(): AppInstalada[]` | Apps con launcher fuera de la lista dura, con su categoría. |
+| `clasificarApps(apps)` | Guarda la categoría (RF-02). |
+| `listarPerfiles()` / `guardarPerfil(perfil)` | CRUD de perfiles; valida solapes de días, 23:00, 20–40 min, un solo predeterminado. |
+| `getPasosRutina()` / `guardarPasosRutina(pasos)` | Plantilla de rutina del perfil efectivo con el estado de hoy. |
+| `iniciarPasoRutina(pasoId)` / `completarPasoRutina(pasoId, alternativaTecnica)` | Temporizador medido en Kotlin; alternativa técnica (RN-06). |
+| `registrarCheckin(tareas): fechaObjetivo` | Valida min/max, requerida para ocio, sellado RN-08. Fase 1: solo `CONFIRMACION`. |
+| `getTareasHoy()` / `confirmarTarea(tareaId, nota)` | Tareas del día lógico; confirmación (marca tardía si pasó la hora límite). |
+| `getSpikeLog(limit)` / `clearSpikeLog()` | Diagnóstico de la Fase 0 (latencia y ciclo de vida del servicio). |
+
+### Planificados
+
+| Comando | Fase |
+|---|---|
+| `forzarPerfilHoy(perfilId, motivo)` | 2 |
+| `agregarTareaAdHoc(tarea)` / `posponerTarea(tareaId, motivo)` | 2 |
+| `completarTarea(tareaId, evidencia)` (UBICACION / FOTO) | 3–4 |
+| `iniciarFocus(tareaId)` / `pausarFocus()` / `reanudarFocus()` / `cancelarFocus()` / `cerrarFocus(nota)` | 2 |
+| `responderRecordatorio(tareaId, respuesta)` | 2 |
+| `guardarZonas(zonas)` / `getContexto()` | 3 |
+| `solicitarReto(packageName \| null)` / `responderReto(retoId, respuesta, modalidad)` | 4 |
+| `getMetricas(rango)` / `getEstadoSync()` / `forzarSync()` | 5 |
+| `reportarFalsoPositivo(strikeId)` | 6 |
 
 ## 4. Eventos (Kotlin → RN)
+
+Aún no implementados: en las Fases 0–1 la UI consulta el estado al montar y al volver a primer plano (principio 3).
 
 | Evento | Payload | Nota |
 |---|---|---|
