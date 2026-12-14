@@ -144,3 +144,8 @@ dependencies {
     testImplementation("androidx.room:room-testing:$roomVersion")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
 }
+
+// Los JSON de esquema los genera KSP: deben existir antes de empaquetar los assets de debug.
+afterEvaluate {
+    tasks.named("mergeDebugAssets") { dependsOn("kspDebugKotlin") }
+}
