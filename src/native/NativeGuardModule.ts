@@ -25,6 +25,8 @@ export type EstadoDiaNativo = {
   fechaCheckinObjetivo: string;
   /** Epoch ms; -1 si no hay concesión vigente. */
   concesionHastaMs: number;
+  /** CASA | EMPRESA | TRANSITO | DESCONOCIDO */
+  contexto: string;
 };
 
 export type Permisos = {
@@ -33,6 +35,8 @@ export type Permisos = {
   serviceConnectedAt: number;
   ignoringBatteryOptimizations: boolean;
   notificationsEnabled: boolean;
+  ubicacionPrecisa: boolean;
+  ubicacionSegundoPlano: boolean;
   sdkInt: number;
   manufacturer: string;
   model: string;
@@ -103,6 +107,39 @@ export type TareaNativa = {
   origen: string;
   esTardia: boolean;
   motivoPosposicion: string;
+  /** UBICACION: zona requerida; '' si no aplica. */
+  zonaRequeridaId: string;
+};
+
+export type ZonaNativa = {
+  /** '' para una zona nueva. */
+  id: string;
+  nombre: string;
+  /** CASA | EMPRESA */
+  tipo: string;
+  tieneCoordenadas: boolean;
+  latitud: number;
+  longitud: number;
+  radioMetros: number;
+  ssids: string[];
+};
+
+export type ContextoNativo = {
+  /** CASA | EMPRESA | TRANSITO | DESCONOCIDO */
+  contexto: string;
+  /** WIFI | GEOCERCA | NINGUNA */
+  fuente: string;
+  /** '' si no hay Wi-Fi o el SSID es ilegible. */
+  ssid: string;
+};
+
+export type LecturaNativa = {
+  ssid: string;
+  tieneUbicacion: boolean;
+  latitud: number;
+  longitud: number;
+  precisionM: number;
+  simulada: boolean;
 };
 
 export type FocusNativo = {
@@ -165,6 +202,17 @@ export interface Spec extends TurboModule {
   posponerTarea(tareaId: string, motivo: string): Promise<string>;
   /** respuesta: SI | AUN_NO | POSPONER (CU-06). */
   responderRecordatorio(tareaId: string, respuesta: string): Promise<string>;
+
+  /** CU-05: VERIFICADA | PENDIENTE_VALIDACION_TECNICA | SIN_SENAL. alternativaTecnica '' = validar ahora. */
+  completarTareaUbicacion(tareaId: string, alternativaTecnica: string): Promise<string>;
+
+  // Zonas y contexto (RF-03, CU-05)
+  listarZonas(): Promise<ZonaNativa[]>;
+  guardarZona(zona: ZonaNativa): Promise<ZonaNativa>;
+  eliminarZona(zonaId: string): Promise<void>;
+  getContexto(): Promise<ContextoNativo>;
+  /** SSID y ubicación actuales para configurar una zona (timeout 15 s). */
+  getLecturaActual(): Promise<LecturaNativa>;
 
   // Focus Timer (CU-04)
   getFocus(): Promise<FocusNativo>;

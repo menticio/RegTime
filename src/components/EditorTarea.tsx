@@ -53,6 +53,7 @@ export function aTareaNativa(b: BorradorTarea): TareaNativa | string {
     origen: '',
     esTardia: false,
     motivoPosposicion: '',
+    zonaRequeridaId: '',
   };
 }
 

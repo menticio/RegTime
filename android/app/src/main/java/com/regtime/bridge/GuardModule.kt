@@ -15,9 +15,11 @@ import com.regtime.AppGraph
 import com.regtime.bridge.specs.NativeGuardModuleSpec
 import com.regtime.core.id.Uuid7
 import com.regtime.data.db.entities.RespuestaRecordatorio
+import com.regtime.domain.contexto.TareaUbicacionService
 import com.regtime.domain.dia.ReglaException
 import com.regtime.domain.focus.FocusVista
 import com.regtime.domain.gatekeeper.CategoriaApp
+import com.regtime.platform.contexto.ContextoPlataforma
 import com.regtime.platform.diagnostics.SpikeStore
 import com.regtime.platform.focus.FocusForegroundService
 import com.regtime.platform.permissions.PermissionChecker
@@ -29,7 +31,8 @@ import kotlinx.coroutines.launch
 
 /**
  * Puente RN → Kotlin. Contrato: src/native/NativeGuardModule.ts.
- * Solo traduce tipos y errores; la lógica vive en DiaService, FocusSessionManager y RecordatorioService.
+ * Solo traduce tipos y errores; la lógica vive en los servicios de dominio (DiaService, FocusSessionManager,
+ * RecordatorioService, ZonaService, TareaUbicacionService).
  */
 @ReactModule(name = GuardModule.NAME)
 class GuardModule(private val reactContext: ReactApplicationContext) :
@@ -77,6 +80,8 @@ class GuardModule(private val reactContext: ReactApplicationContext) :
           putDouble("serviceConnectedAt", SpikeStore.serviceConnectedAt(ctx).toDouble())
           putBoolean("ignoringBatteryOptimizations", PermissionChecker.sinOptimizacionBateria(ctx))
           putBoolean("notificationsEnabled", PermissionChecker.notificacionesPermitidas(ctx))
+          putBoolean("ubicacionPrecisa", PermissionChecker.ubicacionPrecisa(ctx))
+          putBoolean("ubicacionSegundoPlano", PermissionChecker.ubicacionSegundoPlano(ctx))
           putInt("sdkInt", Build.VERSION.SDK_INT)
           putString("manufacturer", Build.MANUFACTURER)
           putString("model", Build.MODEL)
@@ -188,6 +193,42 @@ class GuardModule(private val reactContext: ReactApplicationContext) :
   override fun responderRecordatorio(tareaId: String, respuesta: String, promise: Promise) =
       run(promise) {
         graph.recordatorios.responder(tareaId, Mappers.enumDe<RespuestaRecordatorio>(respuesta, "Respuesta")).name
+      }
+
+  override fun completarTareaUbicacion(tareaId: String, alternativaTecnica: String, promise: Promise) =
+      run(promise) { graph.tareasUbicacion.completar(tareaId, alternativaTecnica.takeIf { it.isNotEmpty() }).name }
+
+  // ---------- Zonas y contexto ----------
+
+  override fun listarZonas(promise: Promise) =
+      run(promise) { Arguments.createArray().apply { graph.zonas.zonas().forEach { pushMap(Mappers.zona(it)) } } }
+
+  override fun guardarZona(zona: ReadableMap, promise: Promise) =
+      run(promise) {
+        Mappers.zona(graph.zonas.guardar(Mappers.zonaNueva(zona))).also { ContextoPlataforma.reregistrarGeocercas(reactContext) }
+      }
+
+  override fun eliminarZona(zonaId: String, promise: Promise) =
+      run(promise) {
+        graph.zonas.eliminar(zonaId)
+        ContextoPlataforma.reregistrarGeocercas(reactContext)
+        null
+      }
+
+  override fun getContexto(promise: Promise) =
+      run(promise) {
+        val estado = graph.dia.estadoDia()
+        val (fuente, ssid) = graph.contexto.fuente()
+        Arguments.createMap().apply {
+          putString("contexto", estado.contexto.name)
+          putString("fuente", fuente)
+          putString("ssid", ssid ?: "")
+        }
+      }
+
+  override fun getLecturaActual(promise: Promise) =
+      run(promise) {
+        Mappers.lectura(graph.sensorUbicacion.ssid(), graph.sensorUbicacion.lectura(TareaUbicacionService.TIMEOUT_MS))
       }
 
   // ---------- Focus Timer ----------

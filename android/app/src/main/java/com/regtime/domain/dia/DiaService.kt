@@ -22,6 +22,7 @@ import com.regtime.data.db.entities.TipoValidacionPaso
 import com.regtime.data.repo.DaySnapshotRepository
 import com.regtime.data.repo.PerfilResolver
 import com.regtime.domain.gatekeeper.CategoriaApp
+import com.regtime.domain.gatekeeper.Contexto
 import com.regtime.domain.gatekeeper.DaySnapshot
 import com.regtime.domain.gatekeeper.EstadoPaso
 import com.regtime.domain.gatekeeper.EstadoTarea
@@ -49,6 +50,7 @@ data class EstadoDia(
     /** Fecha lógica para la que se registraría un check-in ahora mismo. */
     val fechaCheckinObjetivo: LocalDate,
     val concesionHastaMs: Long?,
+    val contexto: Contexto,
 )
 
 data class TareaNueva(
@@ -108,6 +110,7 @@ class DiaService(private val db: AppDatabase, private val repo: DaySnapshotRepos
         fechaCheckinObjetivo = fechaCheckinObjetivo(s),
         concesionHastaMs =
             s.concesiones.filter { !it.revocada && it.hasta.isActiveAt(s.ahora) }.maxOfOrNull { it.hasta.wallMs },
+        contexto = s.contexto,
     )
   }
 

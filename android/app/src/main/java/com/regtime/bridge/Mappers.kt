@@ -9,8 +9,12 @@ import com.regtime.data.db.entities.RigorFocus
 import com.regtime.data.db.entities.SyncMeta
 import com.regtime.data.db.entities.TareaEntity
 import com.regtime.data.db.entities.TipoValidacion
+import com.regtime.data.db.entities.TipoContextoZona
 import com.regtime.data.db.entities.TipoValidacionPaso
 import com.regtime.data.repo.DaySnapshotRepository
+import com.regtime.domain.contexto.Lectura
+import com.regtime.domain.contexto.ZonaConRedes
+import com.regtime.domain.contexto.ZonaNueva
 import com.regtime.domain.dia.DiaService
 import com.regtime.domain.dia.EstadoDia
 import com.regtime.domain.dia.PasoNuevo
@@ -53,6 +57,7 @@ internal object Mappers {
         putBoolean("checkinEstaNocheHecho", e.checkinEstaNocheHecho)
         putString("fechaCheckinObjetivo", e.fechaCheckinObjetivo.toString())
         putDouble("concesionHastaMs", (e.concesionHastaMs ?: -1L).toDouble())
+        putString("contexto", e.contexto.name)
       }
 
   fun perfil(p: PerfilEntity): WritableMap =
@@ -136,6 +141,42 @@ internal object Mappers {
         putString("origen", t.origen.name)
         putBoolean("esTardia", t.esTardia)
         putString("motivoPosposicion", t.motivoPosposicion ?: "")
+        putString("zonaRequeridaId", t.zonaRequeridaId ?: "")
+      }
+
+  fun zona(z: ZonaConRedes): WritableMap =
+      Arguments.createMap().apply {
+        putString("id", z.zona.id)
+        putString("nombre", z.zona.nombre)
+        putString("tipo", z.zona.tipoContexto.name)
+        putBoolean("tieneCoordenadas", z.zona.latitud != null)
+        putDouble("latitud", z.zona.latitud ?: 0.0)
+        putDouble("longitud", z.zona.longitud ?: 0.0)
+        putInt("radioMetros", z.zona.radioMetros)
+        putArray("ssids", Arguments.fromList(z.ssids))
+      }
+
+  fun zonaNueva(m: ReadableMap): ZonaNueva {
+    val coords = m.getBoolean("tieneCoordenadas")
+    return ZonaNueva(
+        id = m.getString("id")?.takeIf { it.isNotBlank() },
+        nombre = m.getString("nombre").orEmpty(),
+        tipo = enumDe<TipoContextoZona>(m.getString("tipo"), "Tipo de zona"),
+        latitud = if (coords) m.getDouble("latitud") else null,
+        longitud = if (coords) m.getDouble("longitud") else null,
+        radioMetros = m.getInt("radioMetros"),
+        ssids = m.getArray("ssids")?.let { a -> (0 until a.size()).mapNotNull { a.getString(it) } } ?: emptyList(),
+    )
+  }
+
+  fun lectura(ssid: String?, l: Lectura?): WritableMap =
+      Arguments.createMap().apply {
+        putString("ssid", ssid ?: "")
+        putBoolean("tieneUbicacion", l != null)
+        putDouble("latitud", l?.latitud ?: 0.0)
+        putDouble("longitud", l?.longitud ?: 0.0)
+        putDouble("precisionM", (l?.precisionM ?: 0f).toDouble())
+        putBoolean("simulada", l?.simulada ?: false)
       }
 
   fun focus(v: FocusVista?): WritableMap =
@@ -162,5 +203,6 @@ internal object Mappers {
           minutosRequeridos = if (m.hasKey("minutosRequeridos")) m.getInt("minutosRequeridos").takeIf { it > 0 } else null,
           appsPermitidas =
               m.getArray("appsPermitidas")?.let { a -> (0 until a.size()).mapNotNull { a.getString(it) } } ?: emptyList(),
+          zonaRequeridaId = if (m.hasKey("zonaRequeridaId")) m.getString("zonaRequeridaId")?.takeIf { it.isNotBlank() } else null,
       )
 }
