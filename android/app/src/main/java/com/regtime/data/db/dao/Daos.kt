@@ -14,6 +14,7 @@ import com.regtime.data.db.entities.PasoRutinaEntity
 import com.regtime.data.db.entities.PerfilEntity
 import com.regtime.data.db.entities.RegistroRutinaEntity
 import com.regtime.data.db.entities.TareaEntity
+import com.regtime.data.db.entities.TipoEvento
 import java.time.LocalDate
 
 @Dao
@@ -91,6 +92,9 @@ interface ConcesionDao {
 @Dao
 interface AuditoriaDao {
   @Insert(onConflict = OnConflictStrategy.ABORT) suspend fun insertar(evento: EventoAuditoriaEntity)
+
+  @Query("SELECT EXISTS(SELECT 1 FROM eventos_auditoria WHERE fecha_logica = :fecha AND tipo = :tipo)")
+  suspend fun hayEvento(fecha: LocalDate, tipo: TipoEvento): Boolean
 
   @Query("SELECT * FROM eventos_auditoria WHERE fecha_logica = :fecha ORDER BY ocurrido_en DESC LIMIT :limite")
   suspend fun delDia(fecha: LocalDate, limite: Int): List<EventoAuditoriaEntity>

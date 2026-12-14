@@ -32,6 +32,7 @@ export type Permisos = {
   serviceConnected: boolean;
   serviceConnectedAt: number;
   ignoringBatteryOptimizations: boolean;
+  notificationsEnabled: boolean;
   sdkInt: number;
   manufacturer: string;
   model: string;

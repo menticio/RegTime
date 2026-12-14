@@ -68,7 +68,10 @@ class DaySnapshotRepository(
     val hora: LocalTime = DayClock.localDateTime(ahora.wallMs, ahora.zone).toLocalTime()
 
     val checkinHoy = db.checkins().para(dia.fecha)
-    val modoEstricto = checkinHoy?.aTiempo != true && db.checkins().hayAnteriorA(dia.fecha)
+    // RF-05 (check-in tardío o ausente; nunca el primer día) o RN-11 (manipulación el día anterior).
+    val modoEstricto =
+        (checkinHoy?.aTiempo != true && db.checkins().hayAnteriorA(dia.fecha)) ||
+            db.auditoria().hayEvento(dia.fecha.minusDays(1), TipoEvento.MANIPULACION)
 
     val registros = db.rutina().registros(dia.fecha).associateBy { it.pasoId }
     val pasos =

@@ -1,14 +1,10 @@
 package com.regtime.bridge
 
 import android.annotation.SuppressLint
-import android.content.ComponentName
-import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
-import android.os.PowerManager
 import android.provider.Settings
-import android.text.TextUtils
 import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
@@ -21,6 +17,7 @@ import com.regtime.core.id.Uuid7
 import com.regtime.domain.dia.ReglaException
 import com.regtime.domain.gatekeeper.CategoriaApp
 import com.regtime.platform.diagnostics.SpikeStore
+import com.regtime.platform.permissions.PermissionChecker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -37,8 +34,6 @@ class GuardModule(private val reactContext: ReactApplicationContext) :
 
   companion object {
     const val NAME = "GuardModule"
-    /** Nombre de clase del servicio; como string para no acoplar el puente a la plataforma. */
-    const val ACCESSIBILITY_SERVICE_CLASS = "com.regtime.platform.monitor.GuardAccessibilityService"
   }
 
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -73,12 +68,12 @@ class GuardModule(private val reactContext: ReactApplicationContext) :
   override fun getPermisos(promise: Promise) =
       run(promise) {
         val ctx = reactContext.applicationContext
-        val power = ctx.getSystemService(Context.POWER_SERVICE) as PowerManager
         Arguments.createMap().apply {
-          putBoolean("accessibilityEnabled", isAccessibilityServiceEnabled(ctx))
+          putBoolean("accessibilityEnabled", PermissionChecker.accesibilidadHabilitada(ctx))
           putBoolean("serviceConnected", SpikeStore.isServiceConnected(ctx))
           putDouble("serviceConnectedAt", SpikeStore.serviceConnectedAt(ctx).toDouble())
-          putBoolean("ignoringBatteryOptimizations", power.isIgnoringBatteryOptimizations(ctx.packageName))
+          putBoolean("ignoringBatteryOptimizations", PermissionChecker.sinOptimizacionBateria(ctx))
+          putBoolean("notificationsEnabled", PermissionChecker.notificacionesPermitidas(ctx))
           putInt("sdkInt", Build.VERSION.SDK_INT)
           putString("manufacturer", Build.MANUFACTURER)
           putString("model", Build.MODEL)
@@ -195,10 +190,4 @@ class GuardModule(private val reactContext: ReactApplicationContext) :
     reactContext.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
   }
 
-  private fun isAccessibilityServiceEnabled(ctx: Context): Boolean {
-    val expected = ComponentName(ctx.packageName, ACCESSIBILITY_SERVICE_CLASS)
-    val enabled = Settings.Secure.getString(ctx.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: return false
-    val splitter = TextUtils.SimpleStringSplitter(':').apply { setString(enabled) }
-    return splitter.any { ComponentName.unflattenFromString(it) == expected }
-  }
 }
