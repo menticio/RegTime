@@ -14,6 +14,7 @@ import androidx.work.WorkerParameters
 import com.regtime.AppGraph
 import com.regtime.R
 import com.regtime.data.db.entities.TipoEvento
+import com.regtime.platform.contexto.ContextoPlataforma
 import com.regtime.platform.permissions.PermissionChecker
 import java.util.concurrent.TimeUnit
 
@@ -61,6 +62,8 @@ class HealthCheckWorker(context: Context, params: WorkerParameters) : CoroutineW
     prefs.edit().putBoolean(KEY_ULTIMO_OK, ok).apply()
     // Deja VENCIDA y auditada cualquier tarea que superó su hora límite (el motor ya lo deriva).
     runCatching { AppGraph.get(ctx).dia.materializarVencidas() }
+    // RNF-05: geocercas siempre registradas (p. ej. tras cambiar los proveedores de ubicación).
+    ContextoPlataforma.iniciar(ctx)
     return Result.success()
   }
 

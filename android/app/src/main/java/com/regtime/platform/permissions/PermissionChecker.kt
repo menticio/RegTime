@@ -1,6 +1,8 @@
 package com.regtime.platform.permissions
 
+import android.Manifest
 import android.app.NotificationManager
+import android.content.pm.PackageManager
 import android.content.ComponentName
 import android.content.Context
 import android.os.PowerManager
@@ -24,4 +26,11 @@ object PermissionChecker {
 
   fun notificacionesPermitidas(ctx: Context): Boolean =
       (ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).areNotificationsEnabled()
+
+  fun ubicacionPrecisa(ctx: Context): Boolean =
+      ctx.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+  /** Geocercas y SSID con la app en segundo plano (Fase 3). */
+  fun ubicacionSegundoPlano(ctx: Context): Boolean =
+      ctx.checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED
 }

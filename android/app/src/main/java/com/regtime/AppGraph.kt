@@ -5,9 +5,11 @@ import com.regtime.data.db.AppDatabase
 import com.regtime.data.repo.DaySnapshotRepository
 import com.regtime.domain.access.AccessPolicy
 import com.regtime.domain.contexto.ContextTracker
+import com.regtime.domain.contexto.TareaUbicacionService
 import com.regtime.domain.dia.DiaService
 import com.regtime.domain.focus.FocusSessionManager
 import com.regtime.domain.recordatorio.RecordatorioService
+import com.regtime.platform.contexto.AndroidSensorUbicacion
 import com.regtime.platform.monitor.HardAllowlist
 import com.regtime.platform.recordatorio.RecordatorioNotifier
 import com.regtime.platform.time.AndroidClock
@@ -25,6 +27,7 @@ class AppGraph private constructor(context: Context) {
   val dia = DiaService(db, snapshots)
   val focus = FocusSessionManager(db, snapshots, clock)
   val recordatorios = RecordatorioService(db, snapshots, dia)
+  val tareasUbicacion = TareaUbicacionService(db, snapshots, AndroidSensorUbicacion(context.applicationContext, contexto))
   val accessPolicy = AccessPolicy(db, snapshots, focus, recordatorios, RecordatorioNotifier(context.applicationContext))
 
   companion object {

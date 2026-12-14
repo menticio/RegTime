@@ -7,6 +7,7 @@ import com.facebook.react.ReactHost
 import com.facebook.react.ReactNativeApplicationEntryPoint.loadReactNative
 import com.facebook.react.defaults.DefaultReactHost.getDefaultReactHost
 import com.regtime.bridge.GuardPackage
+import com.regtime.platform.contexto.ContextoPlataforma
 import com.regtime.platform.focus.FocusForegroundService
 import com.regtime.platform.system.HealthCheckWorker
 import kotlinx.coroutines.CoroutineScope
@@ -31,6 +32,7 @@ class MainApplication : Application(), ReactApplication {
     loadReactNative(this)
     HealthCheckWorker.programar(this)
     restaurarFocus()
+    ContextoPlataforma.iniciar(this)
   }
 
   /** CU-04 FA-02: si el proceso murió con una sesión viva, se reconcilia y vuelve la notificación. */
