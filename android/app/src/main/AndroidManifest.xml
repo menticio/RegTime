@@ -15,6 +15,10 @@
     <!-- Fase 2: notificación del Focus Timer (servicio en primer plano de uso especial). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- Fase 4: foto en vivo (luminancia, RF-07) y reto de inglés por voz sin conexión (CU-08). -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
 
     <!-- Visibilidad de paquetes (Android 11+): solo apps con launcher, para clasificarlas. -->
     <queries>
@@ -26,6 +30,10 @@
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.HOME" />
+        </intent>
+        <!-- Reconocedor de voz del sistema (reto por VOZ). -->
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
         </intent>
     </queries>
 
@@ -49,7 +57,19 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent-filter>
+        <!-- BlockActivity abre el reto: regtime://reto?app=<package>. -->
+        <intent-filter>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <data android:scheme="regtime" android:host="reto" />
+        </intent-filter>
       </activity>
+
+      <!-- RF-07: foto en vivo; solo mide la luz, la imagen no se guarda. -->
+      <activity
+        android:name=".platform.foto.FotoActivity"
+        android:exported="false"
+        android:configChanges="keyboard|keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" />
 
       <!-- ADR-006: pantalla de bloqueo nativa, en su propia tarea y fuera de recientes. -->
       <activity

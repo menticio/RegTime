@@ -16,7 +16,7 @@ object MotivoTexto {
         ReasonCode.CONTEXTO_LABORAL -> "Estás en la empresa"
         ReasonCode.TAREAS_PENDIENTES -> "Faltan tareas requeridas para el ocio"
         ReasonCode.CHECKIN_REQUERIDO -> "Haz el check-in de esta noche"
-        ReasonCode.RETO_REQUERIDO -> "Reto de inglés requerido (disponible en la Fase 4)"
+        ReasonCode.RETO_REQUERIDO -> "Resuelve un reto de inglés para abrir esta app"
         ReasonCode.LISTA_DURA, ReasonCode.CONCESION_VIGENTE, ReasonCode.SIN_RESTRICCION -> code.name
       }
 }

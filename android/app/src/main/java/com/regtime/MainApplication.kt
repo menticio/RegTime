@@ -33,6 +33,14 @@ class MainApplication : Application(), ReactApplication {
     HealthCheckWorker.programar(this)
     restaurarFocus()
     ContextoPlataforma.iniciar(this)
+    importarRetos()
+  }
+
+  /** Fusiona el banco semilla de inglés (los términos nuevos de una actualización se agregan). */
+  private fun importarRetos() {
+    CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+      runCatching { AppGraph.get(this@MainApplication).retos.importarSemilla() }
+    }
   }
 
   /** CU-04 FA-02: si el proceso murió con una sesión viva, se reconcilia y vuelve la notificación. */

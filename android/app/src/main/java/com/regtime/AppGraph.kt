@@ -9,17 +9,21 @@ import com.regtime.domain.contexto.TareaUbicacionService
 import com.regtime.domain.contexto.ZonaService
 import com.regtime.domain.dia.DiaService
 import com.regtime.domain.focus.FocusSessionManager
+import com.regtime.domain.foto.TareaFotoService
 import com.regtime.domain.recordatorio.RecordatorioService
+import com.regtime.domain.retos.RetoService
+import com.regtime.domain.retos.Semilla
 import com.regtime.platform.contexto.AndroidSensorUbicacion
 import com.regtime.platform.monitor.HardAllowlist
 import com.regtime.platform.recordatorio.RecordatorioNotifier
+import com.regtime.platform.retos.VozIngles
 import com.regtime.platform.time.AndroidClock
 
 /**
  * Grafo de dependencias mínimo (sin framework de DI): una sola instancia por proceso compartida
  * por el servicio de accesibilidad y el módulo del puente.
  */
-class AppGraph private constructor(context: Context) {
+class AppGraph private constructor(private val context: Context) {
   val db: AppDatabase = AppDatabase.get(context)
   val clock = AndroidClock(context)
   val listaDura = HardAllowlist(context)
@@ -31,6 +35,14 @@ class AppGraph private constructor(context: Context) {
   val sensorUbicacion = AndroidSensorUbicacion(context.applicationContext, contexto)
   val tareasUbicacion = TareaUbicacionService(db, snapshots, sensorUbicacion)
   val zonas = ZonaService(db, snapshots, contexto)
+  val tareasFoto = TareaFotoService(db, snapshots)
+  val retos =
+      RetoService(
+          db,
+          snapshots,
+          semilla = { context.assets.open(Semilla.RUTA).bufferedReader().use { Semilla.parse(it.readText()) } },
+          vozDisponible = { VozIngles.disponible(context) },
+      )
   val accessPolicy = AccessPolicy(db, snapshots, focus, recordatorios, RecordatorioNotifier(context.applicationContext))
 
   companion object {

@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
@@ -53,6 +54,10 @@ class BlockActivity : Activity() {
 
   private lateinit var title: TextView
   private lateinit var detail: TextView
+  private lateinit var openButton: Button
+
+  /** Paquete pendiente de reto (regla 12); null si el bloqueo es por otra regla. */
+  private var paqueteReto: String? = null
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
@@ -81,7 +86,9 @@ class BlockActivity : Activity() {
           ReasonCode.entries.firstOrNull { it.name == name }
         }
     val tareas = intent.getIntExtra(EXTRA_TAREAS, 0)
-    title.text = "Bloqueado"
+    paqueteReto = pkg.takeIf { motivos == listOf(ReasonCode.RETO_REQUERIDO) }
+    title.text = if (paqueteReto != null) "Reto de inglés" else "Bloqueado"
+    openButton.text = if (paqueteReto != null) "Resolver reto" else "Abrir RegTime"
     val lineas = motivos.map { "• " + MotivoTexto.de(it) }.toMutableList()
     if (tareas > 0) lineas += "($tareas tarea(s) pendiente(s))"
     val cuerpo = (listOf(pkg) + lineas).joinToString("\n")
@@ -106,9 +113,13 @@ class BlockActivity : Activity() {
   }
 
   private fun openApp() {
-    packageManager.getLaunchIntentForPackage(packageName)?.let {
-      startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    }
+    val reto = paqueteReto
+    val destino =
+        if (reto != null) {
+          // CU-08: la pantalla del reto en RN; al acertar, Kotlin crea la concesión.
+          Intent(Intent.ACTION_VIEW, Uri.parse("regtime://reto?app=${Uri.encode(reto)}")).setPackage(packageName)
+        } else packageManager.getLaunchIntentForPackage(packageName)
+    destino?.let { startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     finish()
   }
 
@@ -126,7 +137,7 @@ class BlockActivity : Activity() {
       gravity = Gravity.CENTER
       setPadding(0, pad / 2, 0, pad)
     }
-    val openButton = Button(this).apply { text = "Abrir RegTime"; setOnClickListener { openApp() } }
+    openButton = Button(this).apply { text = "Abrir RegTime"; setOnClickListener { openApp() } }
     val homeButton = Button(this).apply { text = "Ir al inicio"; setOnClickListener { goHome() } }
     return LinearLayout(this).apply {
       orientation = LinearLayout.VERTICAL
