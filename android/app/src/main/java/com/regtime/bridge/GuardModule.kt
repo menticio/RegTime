@@ -15,6 +15,7 @@ import com.regtime.AppGraph
 import com.regtime.bridge.specs.NativeGuardModuleSpec
 import com.regtime.core.id.Uuid7
 import com.regtime.data.db.entities.ModalidadReto
+import com.regtime.data.sync.NubeException
 import com.regtime.data.db.entities.RespuestaRecordatorio
 import com.regtime.domain.contexto.TareaUbicacionService
 import com.regtime.domain.dia.ReglaException
@@ -65,6 +66,8 @@ class GuardModule(private val reactContext: ReactApplicationContext) :
         promise.resolve(block())
       } catch (e: ReglaException) {
         promise.reject(e.code, e.message, e)
+      } catch (e: NubeException) {
+        promise.reject("E_SYNC", e.message, e)
       } catch (e: Exception) {
         promise.reject("E_INTERNO", e.message ?: e.javaClass.simpleName, e)
       }
@@ -88,6 +91,7 @@ class GuardModule(private val reactContext: ReactApplicationContext) :
           putBoolean("notificationsEnabled", PermissionChecker.notificacionesPermitidas(ctx))
           putBoolean("ubicacionPrecisa", PermissionChecker.ubicacionPrecisa(ctx))
           putBoolean("ubicacionSegundoPlano", PermissionChecker.ubicacionSegundoPlano(ctx))
+          putBoolean("estadisticasUso", PermissionChecker.estadisticasUso(ctx))
           putInt("sdkInt", Build.VERSION.SDK_INT)
           putString("manufacturer", Build.MANUFACTURER)
           putString("model", Build.MODEL)
@@ -230,6 +234,33 @@ class GuardModule(private val reactContext: ReactApplicationContext) :
       FotoSolicitudes.Resultado.SinPermiso -> throw ReglaException(ReglaException.PERMISO, "Permite la cámara para validar con foto")
       is FotoSolicitudes.Resultado.Fallo -> throw ReglaException.regla(r.mensaje)
     }
+  }
+
+  // ---------- Métricas y respaldo (CU-10, ADR-004) ----------
+
+  override fun getMetricas(dias: Double, promise: Promise) =
+      run(promise) {
+        val n = dias.toInt()
+        if (n !in 1..366) throw ReglaException.validacion("El rango debe estar entre 1 y 366 días")
+        Mappers.metricas(graph.metricas.metricas(n))
+      }
+
+  override fun getEstadoSync(promise: Promise) = run(promise) { Mappers.estadoSync(graph.sync.estado()) }
+
+  override fun forzarSync(promise: Promise) =
+      run(promise) {
+        graph.resumenes.cerrarDiasPendientes()
+        graph.sync.sincronizar()
+        Mappers.estadoSync(graph.sync.estado())
+      }
+
+  override fun iniciarSesionNube(email: String, password: String, promise: Promise) =
+      run(promise) { Mappers.estadoSync(graph.sync.iniciarSesion(email, password)) }
+
+  override fun cerrarSesionNube(promise: Promise) = run(promise) { graph.sync.cerrarSesion() }
+
+  override fun openUsageAccessSettings() {
+    reactContext.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
   }
 
   // ---------- Retos de inglés (CU-08) ----------

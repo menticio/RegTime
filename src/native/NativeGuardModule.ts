@@ -37,6 +37,8 @@ export type Permisos = {
   notificationsEnabled: boolean;
   ubicacionPrecisa: boolean;
   ubicacionSegundoPlano: boolean;
+  /** Acceso a estadísticas de uso (minutos de ocio en las métricas). */
+  estadisticasUso: boolean;
   sdkInt: number;
   manufacturer: string;
   model: string;
@@ -195,6 +197,51 @@ export type ProgresoRetosNativo = {
   aciertosHoy: number;
 };
 
+export type ResumenDiaNativo = {
+  fechaLogica: string;
+  checkinATiempo: boolean;
+  modoEstricto: boolean;
+  rutinaOk: boolean;
+  tareasVerificadas: number;
+  tareasTotales: number;
+  minutosFoco: number;
+  retosAprobados: number;
+  strikes: number;
+  manipulaciones: number;
+  /** -1 sin estadísticas de uso. */
+  minutosEntretenimiento: number;
+};
+
+export type MetricasNativo = {
+  dias: number;
+  diasCerrados: number;
+  rutinasCumplidas: number;
+  checkinsATiempo: number;
+  diasModoEstricto: number;
+  tareasVerificadas: number;
+  tareasTotales: number;
+  minutosFoco: number;
+  retosAprobados: number;
+  strikes: number;
+  manipulaciones: number;
+  diasLimpios: number;
+  /** -1 si ningún día tiene estadísticas de uso. */
+  minutosEntretenimiento: number;
+  /** Del más reciente al más antiguo. */
+  resumenes: ResumenDiaNativo[];
+};
+
+export type EstadoSyncNativo = {
+  /** La compilación trae URL y clave de Supabase. */
+  configurado: boolean;
+  /** '' sin sesión. */
+  email: string;
+  pendientes: number;
+  /** Epoch ms; -1 si nunca. */
+  ultimoExitoMs: number;
+  ultimoError: string;
+};
+
 export type SpikeLogEntry = {
   at: number;
   type: string;
@@ -211,6 +258,8 @@ export interface Spec extends TurboModule {
   openAccessibilitySettings(): void;
   openAppDetailsSettings(): void;
   requestIgnoreBatteryOptimizations(): void;
+  /** Ajustes de acceso a estadísticas de uso (CU-10). */
+  openUsageAccessSettings(): void;
 
   // Apps (RF-02)
   listarAppsInstaladas(): Promise<AppInstalada[]>;
@@ -277,6 +326,14 @@ export interface Spec extends TurboModule {
   cancelarFocus(): Promise<void>;
   cerrarFocus(nota: string): Promise<string>;
 
+  // Métricas y respaldo (CU-10, ADR-004)
+  /** Últimos `dias` días lógicos cerrados, leídos de la base local. */
+  getMetricas(dias: number): Promise<MetricasNativo>;
+  getEstadoSync(): Promise<EstadoSyncNativo>;
+  /** Sube ahora lo pendiente. Rechaza con E_SYNC si falla. */
+  forzarSync(): Promise<EstadoSyncNativo>;
+  iniciarSesionNube(email: string, password: string): Promise<EstadoSyncNativo>;
+  cerrarSesionNube(): Promise<void>;
   // Diagnóstico (Fase 0)
   getSpikeLog(limit: number): Promise<SpikeLogEntry[]>;
   clearSpikeLog(): void;

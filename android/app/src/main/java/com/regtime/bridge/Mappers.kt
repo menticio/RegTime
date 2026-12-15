@@ -5,6 +5,7 @@ import com.facebook.react.bridge.ReadableMap
 import com.facebook.react.bridge.WritableMap
 import com.regtime.data.db.entities.CategoriaTarea
 import com.regtime.data.db.entities.PerfilEntity
+import com.regtime.data.db.entities.ResumenJornadaEntity
 import com.regtime.data.db.entities.RigorFocus
 import com.regtime.data.db.entities.SyncMeta
 import com.regtime.data.db.entities.TareaEntity
@@ -12,6 +13,7 @@ import com.regtime.data.db.entities.TipoValidacion
 import com.regtime.data.db.entities.TipoContextoZona
 import com.regtime.data.db.entities.TipoValidacionPaso
 import com.regtime.data.repo.DaySnapshotRepository
+import com.regtime.data.sync.EstadoSync
 import com.regtime.domain.contexto.Lectura
 import com.regtime.domain.contexto.ZonaConRedes
 import com.regtime.domain.contexto.ZonaNueva
@@ -21,6 +23,7 @@ import com.regtime.domain.dia.PasoNuevo
 import com.regtime.domain.dia.ReglaException
 import com.regtime.domain.dia.TareaNueva
 import com.regtime.domain.focus.FocusVista
+import com.regtime.domain.metricas.Metricas
 import com.regtime.domain.retos.ProgresoRetos
 import com.regtime.domain.retos.ResultadoReto
 import com.regtime.domain.retos.RetoVista
@@ -236,5 +239,47 @@ internal object Mappers {
         putArray("porCaja", Arguments.createArray().apply { p.porCaja.forEach(::pushInt) })
         putInt("total", p.total)
         putInt("aciertosHoy", p.aciertosHoy)
+      }
+
+  fun metricas(m: Metricas): WritableMap =
+      Arguments.createMap().apply {
+        putInt("dias", m.dias)
+        putInt("diasCerrados", m.diasCerrados)
+        putInt("rutinasCumplidas", m.rutinasCumplidas)
+        putInt("checkinsATiempo", m.checkinsATiempo)
+        putInt("diasModoEstricto", m.diasModoEstricto)
+        putInt("tareasVerificadas", m.tareasVerificadas)
+        putInt("tareasTotales", m.tareasTotales)
+        putInt("minutosFoco", m.minutosFoco)
+        putInt("retosAprobados", m.retosAprobados)
+        putInt("strikes", m.strikes)
+        putInt("manipulaciones", m.manipulaciones)
+        putInt("diasLimpios", m.diasLimpios)
+        putInt("minutosEntretenimiento", m.minutosEntretenimiento ?: -1)
+        putArray("resumenes", Arguments.createArray().apply { m.resumenes.forEach { pushMap(resumen(it)) } })
+      }
+
+  private fun resumen(r: ResumenJornadaEntity): WritableMap =
+      Arguments.createMap().apply {
+        putString("fechaLogica", r.fechaLogica.toString())
+        putBoolean("checkinATiempo", r.checkinATiempo)
+        putBoolean("modoEstricto", r.modoEstricto)
+        putBoolean("rutinaOk", r.rutinaOk)
+        putInt("tareasVerificadas", r.tareasVerificadas)
+        putInt("tareasTotales", r.tareasTotales)
+        putInt("minutosFoco", r.minutosFoco)
+        putInt("retosAprobados", r.retosAprobados)
+        putInt("strikes", r.strikes)
+        putInt("manipulaciones", r.manipulaciones)
+        putInt("minutosEntretenimiento", r.minutosEntretenimiento ?: -1)
+      }
+
+  fun estadoSync(e: EstadoSync): WritableMap =
+      Arguments.createMap().apply {
+        putBoolean("configurado", e.configurado)
+        putString("email", e.email.orEmpty())
+        putInt("pendientes", e.pendientes)
+        putDouble("ultimoExitoMs", (e.ultimoExitoMs ?: -1L).toDouble())
+        putString("ultimoError", e.ultimoError.orEmpty())
       }
 }
