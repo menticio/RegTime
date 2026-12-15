@@ -69,14 +69,14 @@ RegTime/
 
 Fuente de verdad: `src/native/NativeGuardModule.ts`. Los enums viajan como `string` y se tipan en `src/native/types.ts`.
 
-### Implementados (Fases 0–4)
+### Implementados (Fases 0–5)
 
 | Comando | Descripción |
 |---|---|
 | `ping(): string` | Prueba del puente. |
 | `getEstadoDia(): EstadoDiaNativo` | Fecha lógica, fase derivada, franja, motivos sin ocio, modo estricto, perfil, progreso de rutina y tareas, check-in de la noche, fecha objetivo del check-in, concesión vigente. |
-| `getPermisos(): Permisos` | Accesibilidad habilitada/conectada, batería, notificaciones, dispositivo. |
-| `openAccessibilitySettings()` / `openAppDetailsSettings()` / `requestIgnoreBatteryOptimizations()` | Accesos directos de onboarding (CU-12). |
+| `getPermisos(): Permisos` | Accesibilidad habilitada/conectada, batería, notificaciones, ubicación, estadísticas de uso, dispositivo. |
+| `openAccessibilitySettings()` / `openAppDetailsSettings()` / `requestIgnoreBatteryOptimizations()` / `openUsageAccessSettings()` | Accesos directos de onboarding (CU-12). |
 | `listarAppsInstaladas(): AppInstalada[]` | Apps con launcher fuera de la lista dura, con su categoría. |
 | `clasificarApps(apps)` | Guarda la categoría (RF-02). |
 | `listarPerfiles()` / `guardarPerfil(perfil)` | CRUD de perfiles; valida solapes de días, 23:00, 20–40 min, un solo predeterminado. |
@@ -97,13 +97,15 @@ Fuente de verdad: `src/native/NativeGuardModule.ts`. Los enums viajan como `stri
 | `responderReto(retoId, respuesta, modalidad)` | Kotlin evalúa y, si la app pedía reto en ese momento (regla 12), crea la concesión `RETO` (RN-10). Primer fallo → pista; segundo → respuesta correcta y reto nuevo en `SELECCION` (FA-02). En `VOZ` la respuesta son las alternativas de la transcripción separadas por `\n`. |
 | `getProgresoRetos()` / `getVozDisponible()` / `escucharIngles()` | Términos por caja y aciertos de hoy; reconocimiento de voz en inglés sin conexión (la modalidad `VOZ` se oculta si no existe). |
 | `abrirApp(packageName)` | Abre la app recién desbloqueada. |
+| `getMetricas(dias)` | CU-10: agregados de los últimos `dias` (1–366) días lógicos **cerrados**, leídos de Room; cierra antes los días pendientes. `minutosEntretenimiento = -1` sin estadísticas de uso. |
+| `getEstadoSync()` / `forzarSync()` | Proyecto configurado, cuenta, filas pendientes, último respaldo y último error; `forzarSync` sube ahora (rechaza con `E_SYNC`). |
+| `iniciarSesionNube(email, password)` / `cerrarSesionNube()` | Supabase Auth del único usuario. La contraseña no se guarda; solo los tokens. |
 | `getSpikeLog(limit)` / `clearSpikeLog()` | Diagnóstico de la Fase 0 (latencia y ciclo de vida del servicio). |
 
 ### Planificados
 
 | Comando | Fase |
 |---|---|
-| `getMetricas(rango)` / `getEstadoSync()` / `forzarSync()` | 5 |
 | `reportarFalsoPositivo(strikeId)` | 6 |
 
 ## 4. Eventos (Kotlin → RN)
@@ -156,6 +158,15 @@ Banco semilla en assets, Leitner, modalidades `SELECCION` → `ESCRITURA` → `V
 
 ### Fase 5 — Sync y Dashboard (1–2 semanas)
 `SyncWorker`, Supabase Auth + RLS, `supabase/migrations/`, cierre de `resumen_jornada`, `DashboardImpactoScreen` desde Room.
+
+**Notas de implementación (Fase 5):**
+- **Cierre del día (`resumen_jornada`, Room v5):** cada día lógico terminado y con actividad se resume una sola vez (al abrir Métricas, en el health-check de 15 min y antes de cada sync). Rutina cumplida = todos los pasos completados o en validación técnica. Minutos de foco = sesiones `COMPLETADA`. Retos = intentos aprobados entre los despertares de ese día y el siguiente. Strikes = 0 hasta la Fase 6. Minutos de ocio = estadísticas de uso del SO (permiso especial opcional; `NULL` sin él o si el día tiene más de 6 días, porque el SO ya no conserva los eventos).
+- **Métricas (CU-10):** solo días cerrados (hoy no cuenta). Día limpio = sin strikes ni manipulaciones. Rangos de 7, 30 y 90 días.
+- **Sync (§4.3, RNF-10):** `SyncService` lee cada tabla con SQL genérico (`version > synced_version`, lotes de 500), sube por PostgREST con `on_conflict=user_id,<clave>` y `resolution=merge-duplicates`, y marca `synced_version = v ... AND version = v`. No viaja `synced_version`. Token renovado 1 min antes de vencer y una vez tras un 401; si la renovación falla, la sesión se cierra.
+- **`SyncWorker`:** cada 12 h con red y backoff exponencial (10 min) solo ante errores de red o 5xx/408/429. Sin proyecto configurado o sin sesión no hace nada.
+- **Configuración:** `supabase.url` y `supabase.anonKey` en `android/local.properties` (o variables de entorno) → `BuildConfig`. Sin ellas la app compila con el respaldo desactivado. Pasos en `supabase/README.md`.
+- **Esquema remoto:** `supabase/migrations/` espeja Room (tipos SQLite, fechas lógicas como `date`, booleanos 0/1) con `user_id` y RLS; sin claves foráneas ni CHECKs. `SupabaseMigracionTest` exige que coincida con el esquema exportado de Room.
+- **HTTP sin SDK:** `HttpURLConnection` contra GoTrue y PostgREST (sin dependencias nuevas). Los tokens viven en preferencias privadas (`allowBackup=false`).
 
 ### Fase 6 — Escáner visual y strikes (2–3 semanas)
 `VisualGuard`, `StrikeManager`, regla 1, revocación de concesiones, reporte de falso positivo, presupuesto térmico.
