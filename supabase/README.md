@@ -20,7 +20,7 @@ La nube es una **copia** de la base local (ADR-002, ADR-004): el teléfono sube,
 
 ## Qué se sube
 
-- Todas las tablas con columnas de sincronización excepto `zonas_contexto` y `zonas_wifi` (privacidad de ubicación). Nunca se suben fotos, audio ni capturas: no existen en la base.
+- Todas las tablas con columnas de sincronización (incluidos los strikes de la Fase 6, solo como evento) excepto `zonas_contexto` y `zonas_wifi` (privacidad de ubicación). Nunca se suben fotos, audio ni capturas: no existen en la base.
 - Cada fila lleva `user_id = auth.uid()` y RLS limita lectura y escritura al propio usuario. Sin políticas de borrado: los borrados son lógicos (`deleted_at`).
 - El esquema remoto no tiene claves foráneas ni CHECKs: las reglas se validan en el teléfono.
 

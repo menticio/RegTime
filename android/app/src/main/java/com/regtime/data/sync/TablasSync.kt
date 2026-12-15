@@ -23,6 +23,7 @@ object TablasSync {
           TablaSync("concesiones_ocio", listOf("id")),
           TablaSync("retos_ingles", listOf("id")),
           TablaSync("intentos_reto", listOf("id")),
+          TablaSync("eventos_strike", listOf("id")),
           TablaSync("eventos_auditoria", listOf("id")),
           TablaSync("resumen_jornada", listOf("fecha_logica")),
       )

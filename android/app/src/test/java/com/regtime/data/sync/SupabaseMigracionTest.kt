@@ -14,7 +14,12 @@ import org.robolectric.RobolectricTestRunner
  */
 @RunWith(RobolectricTestRunner::class)
 class SupabaseMigracionTest {
-  private val room = JSONObject(File("schemas/com.regtime.data.db.AppDatabase/5.json").readText()).getJSONObject("database")
+  /** Último esquema exportado de Room. */
+  private val room =
+      File("schemas/com.regtime.data.db.AppDatabase")
+          .listFiles { f -> f.name.endsWith(".json") }!!
+          .maxBy { it.nameWithoutExtension.toInt() }
+          .let { JSONObject(it.readText()).getJSONObject("database") }
   private val sql =
       File("../../supabase/migrations").listFiles { f -> f.name.endsWith(".sql") }!!.sortedBy { it.name }.joinToString("\n") { it.readText() }
 
