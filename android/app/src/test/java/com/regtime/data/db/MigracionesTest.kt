@@ -60,6 +60,35 @@ class MigracionesTest {
     }
   }
 
+  @Test
+  fun `v3 a v4 crea el banco de retos con termino unico y conserva las concesiones`() {
+    helper.createDatabase(DB, 3).use { db ->
+      db.execSQL(
+          "INSERT INTO concesiones_ocio (id, fecha_logica, desde, hasta, hasta_elapsed, boot_count, origen, " +
+              "created_at, updated_at, version, synced_version) VALUES ('c1', '2026-12-15', 1, 2, 2, 1, 'DIRECTA', 1, 1, 1, 0)")
+    }
+    helper.runMigrationsAndValidate(DB, 4, true).use { db ->
+      db.execSQL(
+          "INSERT INTO retos_ingles (id, termino, significado_o_pista, created_at, updated_at) VALUES ('r1', 'deadline', 'fecha límite', 1, 1)")
+      db.execSQL(
+          "INSERT OR IGNORE INTO retos_ingles (id, termino, significado_o_pista, created_at, updated_at) " +
+              "VALUES ('r2', 'deadline', 'otra', 1, 1)")
+      db.execSQL(
+          "INSERT INTO intentos_reto (id, reto_id, ocurrido_en, modalidad, aprobado, concesion_id, created_at, updated_at) " +
+              "VALUES ('i1', 'r1', 1, 'ESCRITURA', 1, 'c1', 1, 1)")
+      db.query("SELECT COUNT(*), MIN(caja_leitner), MIN(modalidad_preferida) FROM retos_ingles").use {
+        it.moveToFirst()
+        assertEquals(1, it.getInt(0))
+        assertEquals(1, it.getInt(1))
+        assertEquals("ESCRITURA", it.getString(2))
+      }
+      db.query("SELECT COUNT(*) FROM concesiones_ocio").use {
+        it.moveToFirst()
+        assertEquals(1, it.getInt(0))
+      }
+    }
+  }
+
   private companion object {
     const val DB = "migracion-test.db"
   }

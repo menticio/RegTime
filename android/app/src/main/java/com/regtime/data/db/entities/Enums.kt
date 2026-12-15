@@ -17,6 +17,8 @@ enum class OrigenTarea { CHECKIN_NOCTURNO, AD_HOC }
 
 enum class OrigenConcesion { RETO, DIRECTA }
 
+enum class ModalidadReto { SELECCION, ESCRITURA, VOZ }
+
 enum class TipoEvento {
   TAREA,
   SESION_FOCO,

@@ -10,12 +10,14 @@ import com.regtime.data.db.entities.CheckinNocturnoEntity
 import com.regtime.data.db.entities.ConcesionEntity
 import com.regtime.data.db.entities.EstadoSesion
 import com.regtime.data.db.entities.EventoAuditoriaEntity
+import com.regtime.data.db.entities.IntentoRetoEntity
 import com.regtime.data.db.entities.IntervaloFocoEntity
 import com.regtime.data.db.entities.OverridePerfilEntity
 import com.regtime.data.db.entities.PasoRutinaEntity
 import com.regtime.data.db.entities.PerfilEntity
 import com.regtime.data.db.entities.RecordatorioEntity
 import com.regtime.data.db.entities.RegistroRutinaEntity
+import com.regtime.data.db.entities.RetoInglesEntity
 import com.regtime.data.db.entities.SesionFocoEntity
 import com.regtime.data.db.entities.TareaEntity
 import com.regtime.data.db.entities.TipoEvento
@@ -174,4 +176,31 @@ interface ZonaDao {
   @Query("DELETE FROM zonas_wifi WHERE zona_id = :zonaId") suspend fun borrarRedes(zonaId: String)
 
   @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insertarRedes(redes: List<ZonaWifiEntity>)
+}
+
+/** Cantidad de términos por caja Leitner. */
+data class ConteoCaja(val caja: Int, val cantidad: Int)
+
+@Dao
+interface RetoDao {
+  @Query("SELECT COUNT(*) FROM retos_ingles WHERE deleted_at IS NULL") suspend fun total(): Int
+
+  @Query("SELECT * FROM retos_ingles WHERE deleted_at IS NULL") suspend fun activos(): List<RetoInglesEntity>
+
+  @Query("SELECT * FROM retos_ingles WHERE id = :id") suspend fun porId(id: String): RetoInglesEntity?
+
+  /** La semilla se fusiona por término: los existentes (y su progreso) no se tocan. */
+  @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insertarSemilla(retos: List<RetoInglesEntity>)
+
+  @Upsert suspend fun upsert(reto: RetoInglesEntity)
+
+  @Insert(onConflict = OnConflictStrategy.ABORT) suspend fun insertarIntento(intento: IntentoRetoEntity)
+
+  @Query("SELECT * FROM intentos_reto WHERE reto_id = :retoId ORDER BY ocurrido_en") suspend fun intentos(retoId: String): List<IntentoRetoEntity>
+
+  @Query(
+      "SELECT caja_leitner AS caja, COUNT(*) AS cantidad FROM retos_ingles WHERE deleted_at IS NULL GROUP BY caja_leitner")
+  suspend fun porCaja(): List<ConteoCaja>
+
+  @Query("SELECT COUNT(*) FROM intentos_reto WHERE aprobado = 1 AND ocurrido_en >= :desde") suspend fun aciertosDesde(desde: Long): Int
 }

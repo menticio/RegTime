@@ -250,3 +250,50 @@ data class ZonaWifiEntity(
     @ColumnInfo(name = "zona_id") val zonaId: String,
     val ssid: String,
 )
+
+// ---------- Esquema v4 (Fase 4) ----------
+
+/** Banco de vocabulario con su progreso Leitner (CU-08). El término es único: la semilla se fusiona por él. */
+@Entity(
+    tableName = "retos_ingles",
+    indices = [Index(value = ["termino"], unique = true), Index(value = ["proxima_practica_en"], name = "idx_retos_proxima")],
+)
+data class RetoInglesEntity(
+    @PrimaryKey val id: String,
+    val termino: String,
+    @ColumnInfo(name = "significado_o_pista") val significado: String,
+    @ColumnInfo(name = "ejemplo_contexto") val ejemplo: String? = null,
+    @ColumnInfo(defaultValue = "'B1'") val nivel: String = "B1",
+    @ColumnInfo(name = "modalidad_preferida", defaultValue = "'ESCRITURA'")
+    val modalidadPreferida: ModalidadReto = ModalidadReto.ESCRITURA,
+    @ColumnInfo(name = "caja_leitner", defaultValue = "1") val caja: Int = 1,
+    /** null = término nuevo, aún no practicado. */
+    @ColumnInfo(name = "proxima_practica_en") val proximaPracticaEn: Long? = null,
+    @ColumnInfo(defaultValue = "0") val aciertos: Int = 0,
+    @ColumnInfo(defaultValue = "0") val intentos: Int = 0,
+    @ColumnInfo(name = "ultima_practica_en") val ultimaPracticaEn: Long? = null,
+    @Embedded val sync: SyncMeta,
+)
+
+/** Historial de respuestas (CU-10). concesion_id solo si el intento aprobó y generó concesión. */
+@Entity(
+    tableName = "intentos_reto",
+    foreignKeys =
+        [
+            ForeignKey(entity = RetoInglesEntity::class, parentColumns = ["id"], childColumns = ["reto_id"]),
+            ForeignKey(entity = ConcesionEntity::class, parentColumns = ["id"], childColumns = ["concesion_id"]),
+        ],
+    indices = [Index(value = ["reto_id", "ocurrido_en"], name = "idx_intentos_reto"), Index("concesion_id")],
+)
+data class IntentoRetoEntity(
+    @PrimaryKey val id: String,
+    @ColumnInfo(name = "reto_id") val retoId: String,
+    @ColumnInfo(name = "ocurrido_en") val ocurridoEn: Long,
+    val modalidad: ModalidadReto,
+    @ColumnInfo(name = "respuesta_normalizada") val respuestaNormalizada: String?,
+    val aprobado: Boolean,
+    /** null = práctica (sin app que desbloquear). */
+    @ColumnInfo(name = "package_solicitado") val packageSolicitado: String?,
+    @ColumnInfo(name = "concesion_id") val concesionId: String? = null,
+    @Embedded val sync: SyncMeta,
+)
