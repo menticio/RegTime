@@ -2,19 +2,24 @@ import React, {useCallback, useEffect, useState} from 'react';
 import {ScrollView} from 'react-native';
 import {Boton, Campo, Chip, Fila, MensajeError, Seccion, Tarjeta, Texto, Titulo} from '../components/ui';
 import GuardModule, {type PasoRutinaNativo} from '../native/NativeGuardModule';
-import {mensajeDeError} from '../native/errors';
+import {codigoDeError, mensajeDeError} from '../native/errors';
 import {ESTADO_TEXTO} from '../native/types';
 import {estilosPantalla} from './estilos';
 
 const TIPOS = [
   {valor: 'CONFIRMACION', texto: 'Confirmar'},
   {valor: 'TEMPORIZADOR', texto: 'Temporizador'},
+  {valor: 'FOTO', texto: 'Foto'},
 ];
 
 export default function RutinaMatutinaScreen() {
   const [pasos, setPasos] = useState<PasoRutinaNativo[]>([]);
   const [editando, setEditando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
+  /** Paso cuya última foto salió oscura: habilita la alternativa (CU-03 FA-01). */
+  const [bajaLuz, setBajaLuz] = useState<string | null>(null);
+  const [alternativa, setAlternativa] = useState('');
 
   const cargar = useCallback(async () => {
     try {
@@ -38,6 +43,37 @@ export default function RutinaMatutinaScreen() {
     } catch (e) {
       setError(mensajeDeError(e));
       return false;
+    }
+  };
+
+  /** RF-07: Kotlin abre la cámara y mide la luz; la foto no se guarda. */
+  const tomarFoto = async (pasoId: string) => {
+    let resultado = '';
+    try {
+      resultado = await GuardModule.validarPasoConFoto(pasoId);
+    } catch (e) {
+      if (codigoDeError(e) !== 'E_CANCELADO') {
+        setError(mensajeDeError(e));
+      }
+      return;
+    }
+    setError(null);
+    if (resultado === 'BAJA_LUZ') {
+      setBajaLuz(pasoId);
+      setAviso('Hay poca luz: enciende una luz y repite la foto. Si no es posible, registra la alternativa.');
+    } else {
+      setBajaLuz(null);
+      setAviso(null);
+      setAlternativa('');
+    }
+    await cargar();
+  };
+
+  const registrarAlternativa = async (pasoId: string) => {
+    if (await accion(() => GuardModule.completarPasoRutina(pasoId, alternativa))) {
+      setBajaLuz(null);
+      setAviso(null);
+      setAlternativa('');
     }
   };
 
@@ -99,7 +135,18 @@ export default function RutinaMatutinaScreen() {
             {ESTADO_TEXTO[p.estado] ?? p.estado}
             {p.tipoValidacion === 'TEMPORIZADOR' ? ` · ${p.segundosMinimos} s` : ''}
           </Texto>
-          {p.estado === 'PENDIENTE' && (
+          {p.tipoValidacion === 'FOTO' && p.estado !== 'COMPLETADO' && (
+            <>
+              <Boton titulo={p.estado === 'PENDIENTE' ? 'Tomar foto' : 'Repetir foto'} onPress={() => tomarFoto(p.id)} />
+              {bajaLuz === p.id && p.estado === 'PENDIENTE' && (
+                <>
+                  <Campo etiqueta="Alternativa que completaste" value={alternativa} onChangeText={setAlternativa} />
+                  <Boton titulo="Registrar alternativa" variante="secundario" onPress={() => registrarAlternativa(p.id)} />
+                </>
+              )}
+            </>
+          )}
+          {p.estado === 'PENDIENTE' && p.tipoValidacion !== 'FOTO' && (
             <Fila>
               {p.tipoValidacion === 'TEMPORIZADOR' && p.iniciadoEn < 0 ? (
                 <Boton titulo="Iniciar" onPress={() => accion(() => GuardModule.iniciarPasoRutina(p.id))} />
@@ -110,6 +157,7 @@ export default function RutinaMatutinaScreen() {
           )}
         </Tarjeta>
       ))}
+      {aviso && <Texto tono="aviso">{aviso}</Texto>}
       <MensajeError mensaje={error} />
       <Seccion titulo="">
         <Boton titulo="Editar rutina" variante="secundario" onPress={() => setEditando(true)} />

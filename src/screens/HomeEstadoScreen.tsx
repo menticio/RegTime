@@ -3,7 +3,7 @@ import {ScrollView} from 'react-native';
 import {aTareaNativa, borradorVacio, EditorTarea, type BorradorTarea} from '../components/EditorTarea';
 import {Boton, Campo, Fila, MensajeError, Seccion, Tarjeta, Texto, Titulo} from '../components/ui';
 import GuardModule, {type TareaNativa} from '../native/NativeGuardModule';
-import {mensajeDeError} from '../native/errors';
+import {codigoDeError, mensajeDeError} from '../native/errors';
 import {CONTEXTO_TEXTO, ESTADO_TEXTO, FASE_TEXTO, FRANJA_TEXTO, MOTIVO_TEXTO} from '../native/types';
 import {useEstadoDia} from '../native/useEstadoDia';
 import {formatoHora} from '../utils/hora';
@@ -60,6 +60,28 @@ export default function HomeEstadoScreen({irA}: {irA: (tab: string) => void}) {
     } else {
       setSinSenal(null);
       setAlternativa('');
+    }
+  };
+
+  /** RF-07: la cámara nativa mide la luz; con poca luz se ofrece la alternativa técnica (RN-06). */
+  const validarFoto = async (id: string, alternativaTecnica = '') => {
+    let resultado = '';
+    try {
+      resultado = await GuardModule.completarTareaFoto(id, alternativaTecnica);
+    } catch (e) {
+      if (codigoDeError(e) !== 'E_CANCELADO') {
+        setErrorAccion(mensajeDeError(e));
+      }
+      return;
+    }
+    await refrescar();
+    if (resultado === 'BAJA_LUZ') {
+      setSinSenal(id);
+      setErrorAccion('Hay poca luz. Enciende una luz y repite la foto, o registra la alternativa que completaste.');
+    } else {
+      setSinSenal(null);
+      setAlternativa('');
+      setErrorAccion(null);
     }
   };
 
@@ -147,6 +169,17 @@ export default function HomeEstadoScreen({irA}: {irA: (tab: string) => void}) {
                         <>
                           <Campo etiqueta="Alternativa que completaste" value={alternativa} onChangeText={setAlternativa} />
                           <Boton titulo="Registrar alternativa" variante="secundario" onPress={() => validarUbicacion(t.id, alternativa)} />
+                        </>
+                      )}
+                    </>
+                  )}
+                  {abierta && t.tipoValidacion === 'FOTO' && (
+                    <>
+                      <Boton titulo="Validar con foto" onPress={() => validarFoto(t.id)} />
+                      {sinSenal === t.id && t.estado !== 'PENDIENTE_VALIDACION_TECNICA' && (
+                        <>
+                          <Campo etiqueta="Alternativa que completaste" value={alternativa} onChangeText={setAlternativa} />
+                          <Boton titulo="Registrar alternativa" variante="secundario" onPress={() => validarFoto(t.id, alternativa)} />
                         </>
                       )}
                     </>

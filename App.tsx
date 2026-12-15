@@ -1,12 +1,14 @@
-import React, {useState} from 'react';
-import {Pressable, StatusBar, StyleSheet, Text, View} from 'react-native';
+import React, {useEffect, useState} from 'react';
+import {Linking, Pressable, ScrollView, StatusBar, StyleSheet, Text, View} from 'react-native';
 import {colores} from './src/components/ui';
+import {parsearEnlace} from './src/navigation/enlaces';
 import CheckInNocturnoScreen from './src/screens/CheckInNocturnoScreen';
 import ClasificarAppsScreen from './src/screens/ClasificarAppsScreen';
 import FocusTimerScreen from './src/screens/FocusTimerScreen';
 import HomeEstadoScreen from './src/screens/HomeEstadoScreen';
 import OnboardingPermisosScreen from './src/screens/OnboardingPermisosScreen';
 import PerfilScreen from './src/screens/PerfilScreen';
+import RetoInglesScreen from './src/screens/RetoInglesScreen';
 import RutinaMatutinaScreen from './src/screens/RutinaMatutinaScreen';
 import ZonasScreen from './src/screens/ZonasScreen';
 
@@ -15,6 +17,7 @@ const TABS = [
   {id: 'focus', texto: 'Foco'},
   {id: 'rutina', texto: 'Rutina'},
   {id: 'checkin', texto: 'Check-in'},
+  {id: 'reto', texto: 'Inglés'},
   {id: 'apps', texto: 'Apps'},
   {id: 'zonas', texto: 'Zonas'},
   {id: 'perfil', texto: 'Perfil'},
@@ -26,7 +29,23 @@ type TabId = (typeof TABS)[number]['id'];
 /** Navegación por pestañas sin dependencias nativas extra (suficiente para el MVP). */
 export default function App() {
   const [tab, setTab] = useState<TabId>('hoy');
+  /** App que pidió el reto (regla 12); '' = práctica. */
+  const [paqueteReto, setPaqueteReto] = useState('');
   const irA = (id: string) => setTab(id as TabId);
+
+  // BlockActivity abre regtime://reto?app=<package> al pedir el reto de inglés.
+  useEffect(() => {
+    const abrir = (url: string | null | undefined) => {
+      const enlace = parsearEnlace(url);
+      if (enlace) {
+        setPaqueteReto(enlace.paquete);
+        setTab(enlace.tab);
+      }
+    };
+    Linking.getInitialURL().then(abrir, () => undefined);
+    const sub = Linking.addEventListener('url', e => abrir(e.url));
+    return () => sub.remove();
+  }, []);
 
   return (
     <View style={s.raiz}>
@@ -36,19 +55,31 @@ export default function App() {
         {tab === 'focus' && <FocusTimerScreen />}
         {tab === 'rutina' && <RutinaMatutinaScreen />}
         {tab === 'checkin' && <CheckInNocturnoScreen />}
+        {tab === 'reto' && <RetoInglesScreen key={paqueteReto} paquete={paqueteReto} />}
         {tab === 'apps' && <ClasificarAppsScreen />}
         {tab === 'zonas' && <ZonasScreen />}
         {tab === 'perfil' && <PerfilScreen />}
         {tab === 'permisos' && <OnboardingPermisosScreen />}
       </View>
       <View style={s.barra}>
-        {TABS.map(t => (
-          <Pressable key={t.id} accessibilityRole="tab" onPress={() => setTab(t.id)} style={s.tab}>
-            <Text numberOfLines={1} style={[s.tabTexto, tab === t.id && s.tabActivo]}>
-              {t.texto}
-            </Text>
-          </Pressable>
-        ))}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+          {TABS.map(t => (
+            <Pressable
+              key={t.id}
+              accessibilityRole="tab"
+              onPress={() => {
+                if (t.id === 'reto') {
+                  setPaqueteReto('');
+                }
+                setTab(t.id);
+              }}
+              style={s.tab}>
+              <Text numberOfLines={1} style={[s.tabTexto, tab === t.id && s.tabActivo]}>
+                {t.texto}
+              </Text>
+            </Pressable>
+          ))}
+        </ScrollView>
       </View>
     </View>
   );
@@ -57,8 +88,9 @@ export default function App() {
 const s = StyleSheet.create({
   raiz: {flex: 1, backgroundColor: colores.fondo, paddingTop: 32},
   pantalla: {flex: 1},
-  barra: {flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colores.borde, paddingBottom: 16},
-  tab: {flex: 1, alignItems: 'center', paddingVertical: 12},
-  tabTexto: {color: colores.suave, fontSize: 11},
+  barra: {borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colores.borde, paddingBottom: 16},
+  // 9 pestañas no caben a lo ancho en un teléfono: la barra se desplaza.
+  tab: {alignItems: 'center', paddingVertical: 12, paddingHorizontal: 12},
+  tabTexto: {color: colores.suave, fontSize: 12},
   tabActivo: {color: colores.acento, fontWeight: '700'},
 });

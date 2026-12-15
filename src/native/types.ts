@@ -32,6 +32,10 @@ export const MOTIVO_TEXTO: Record<string, string> = {
   CONTEXTO_LABORAL: 'Estás en la empresa',
   TAREAS_PENDIENTES: 'Faltan tareas requeridas para el ocio',
   CHECKIN_REQUERIDO: 'Haz el check-in de esta noche',
+  // Sin concesión tras un reto aprobado (la app no pedía reto en ese momento).
+  CONCESION_VIGENTE: 'Ya tenías una concesión de ocio vigente',
+  SIN_RESTRICCION: 'Esa app no necesita reto',
+  LISTA_DURA: 'Esa app nunca se bloquea',
 };
 
 export const CATEGORIA_APP_TEXTO: Record<CategoriaApp, string> = {
@@ -57,13 +61,22 @@ export const ESTADO_TEXTO: Record<string, string> = {
   VENCIDA: 'Vencida',
 };
 
-export type TipoValidacionTarea = 'CONFIRMACION' | 'FOCUS_TIMER' | 'UBICACION';
+export type TipoValidacionTarea = 'CONFIRMACION' | 'FOCUS_TIMER' | 'UBICACION' | 'FOTO';
 
-/** Métodos de validación disponibles al crear tareas (FOTO llega en la Fase 4). */
+/** Métodos de validación disponibles al crear tareas. */
 export const VALIDACION_TAREA_TEXTO: Record<TipoValidacionTarea, string> = {
   CONFIRMACION: 'Confirmación',
   FOCUS_TIMER: 'Focus Timer',
   UBICACION: 'Ubicación',
+  FOTO: 'Foto',
+};
+
+export type ModalidadReto = 'SELECCION' | 'ESCRITURA' | 'VOZ';
+
+export const MODALIDAD_TEXTO: Record<ModalidadReto, string> = {
+  SELECCION: 'Selección',
+  ESCRITURA: 'Escritura',
+  VOZ: 'Voz',
 };
 
 export type TipoZona = 'CASA' | 'EMPRESA';

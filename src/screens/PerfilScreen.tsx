@@ -140,6 +140,14 @@ export default function PerfilScreen() {
           En modo estricto siempre se reinicia.
         </Texto>
       </Seccion>
+      <Seccion titulo="Reto de inglés">
+        <Texto tono="suave">Cuando el ocio está disponible, antes de abrir una app de ocio:</Texto>
+        <Fila>
+          <Chip texto="Pedir reto" activo={actual.retosInglesHabilitados} onPress={() => set({retosInglesHabilitados: true})} />
+          <Chip texto="Abrir directo" activo={!actual.retosInglesHabilitados} onPress={() => set({retosInglesHabilitados: false})} />
+        </Fila>
+        <Texto tono="suave">Acertar habilita el ocio durante la concesión de abajo.</Texto>
+      </Seccion>
       <Seccion titulo="Reglas">
         {CAMPOS_NUMERO.map(({clave, etiqueta}) => (
           <Campo
