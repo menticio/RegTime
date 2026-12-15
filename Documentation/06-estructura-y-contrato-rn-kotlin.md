@@ -69,16 +69,17 @@ RegTime/
 
 Fuente de verdad: `src/native/NativeGuardModule.ts`. Los enums viajan como `string` y se tipan en `src/native/types.ts`.
 
-### Implementados (Fases 0–5)
+### Implementados (Fases 0–6)
 
 | Comando | Descripción |
 |---|---|
 | `ping(): string` | Prueba del puente. |
-| `getEstadoDia(): EstadoDiaNativo` | Fecha lógica, fase derivada, franja, motivos sin ocio, modo estricto, perfil, progreso de rutina y tareas, check-in de la noche, fecha objetivo del check-in, concesión vigente. |
+| `getEstadoDia(): EstadoDiaNativo` | Fecha lógica, fase derivada, franja, motivos sin ocio, modo estricto, perfil, progreso de rutina y tareas, check-in de la noche, fecha objetivo del check-in, concesión vigente y enfriamiento por strikes (`enfriamientoHastaMs`). |
 | `getPermisos(): Permisos` | Accesibilidad habilitada/conectada, batería, notificaciones, ubicación, estadísticas de uso, dispositivo. |
 | `openAccessibilitySettings()` / `openAppDetailsSettings()` / `requestIgnoreBatteryOptimizations()` / `openUsageAccessSettings()` | Accesos directos de onboarding (CU-12). |
 | `listarAppsInstaladas(): AppInstalada[]` | Apps con launcher fuera de la lista dura, con su categoría. |
 | `clasificarApps(apps)` | Guarda la categoría (RF-02). |
+| `marcarRiesgoVisual(packageName, label, riesgo)` | CU-09: incluye la app en el escaneo visual (sin clasificar queda `NEUTRA`). |
 | `listarPerfiles()` / `guardarPerfil(perfil)` | CRUD de perfiles; valida solapes de días, 23:00, 20–40 min, un solo predeterminado. |
 | `getPasosRutina()` / `guardarPasosRutina(pasos)` | Plantilla de rutina del perfil efectivo con el estado de hoy. |
 | `iniciarPasoRutina(pasoId)` / `completarPasoRutina(pasoId, alternativaTecnica)` | Temporizador medido en Kotlin; alternativa técnica (RN-06). En un paso `FOTO` la alternativa solo se acepta tras una foto con poca luz. |
@@ -100,13 +101,13 @@ Fuente de verdad: `src/native/NativeGuardModule.ts`. Los enums viajan como `stri
 | `getMetricas(dias)` | CU-10: agregados de los últimos `dias` (1–366) días lógicos **cerrados**, leídos de Room; cierra antes los días pendientes. `minutosEntretenimiento = -1` sin estadísticas de uso. |
 | `getEstadoSync()` / `forzarSync()` | Proyecto configurado, cuenta, filas pendientes, último respaldo y último error; `forzarSync` sube ahora (rechaza con `E_SYNC`). |
 | `iniciarSesionNube(email, password)` / `cerrarSesionNube()` | Supabase Auth del único usuario. La contraseña no se guarda; solo los tokens. |
+| `getProteccionVisual()` / `setUmbralVisual(umbral)` | CU-09: modelo instalado, captura disponible, apps de riesgo, umbral (0,5–0,99), contadores de captura/inferencia/ahorro y strikes de hoy. |
+| `reportarFalsoPositivo(strikeId)` | FA-02: marca el strike para ajustar el umbral; no lo revierte. |
 | `getSpikeLog(limit)` / `clearSpikeLog()` | Diagnóstico de la Fase 0 (latencia y ciclo de vida del servicio). |
 
 ### Planificados
 
-| Comando | Fase |
-|---|---|
-| `reportarFalsoPositivo(strikeId)` | 6 |
+Ninguno: el contrato de las Fases 0–6 está completo. Los eventos de la §4 siguen pendientes.
 
 ## 4. Eventos (Kotlin → RN)
 
@@ -170,3 +171,10 @@ Banco semilla en assets, Leitner, modalidades `SELECCION` → `ESCRITURA` → `V
 
 ### Fase 6 — Escáner visual y strikes (2–3 semanas)
 `VisualGuard`, `StrikeManager`, regla 1, revocación de concesiones, reporte de falso positivo, presupuesto térmico.
+
+**Notas de implementación (Fase 6):**
+- **Strikes (`eventos_strike`, Room v6):** `StrikeService` aplica RN-04 con `ReglasStrike` (puro). Ciclo 1: strikes 1 y 2 = advertencia, 3 = enfriamiento de `enfriamiento_min_strike3`. Vencido el enfriamiento empieza el ciclo 2: la primera detección bloquea hasta el despertar siguiente (fin del día lógico). Una detección con un bloqueo vigente (en otra app de riesgo que no es de ocio) también pasa a bloqueo del día. Todo se reinicia con el día lógico.
+- **Fila 1:** el snapshot toma el bloqueo vigente de los strikes del día (pared **y** monotónico: cambiar la hora no lo acorta; tras reiniciar cuenta solo la pared). Al registrar un enfriamiento o bloqueo se revocan las concesiones vigentes. `resumen_jornada.strikes` ya cuenta los strikes reales.
+- **Escaneo (`VisualGuard`):** solo en apps marcadas «Riesgo visual» (pestaña Apps), cuando el Gatekeeper las permite y con la pantalla encendida. `takeScreenshot()` cada 1,5 s (3 s con estado térmico ≥ moderado o batería < 15 %), dHash 9×8 para saltar capturas sin cambio, inferencia con LiteRT (CPU, 2 hilos). Captura fallida (`FLAG_SECURE`, límite de frecuencia) = sin strike, se cuenta. Al detectar: HOME primero, luego strike y `BlockActivity` («Strike n/3», enfriamiento o bloqueo del día, con «Reportar falso positivo»). La copia del bitmap vive solo en la iteración y se recicla en `finally`; las métricas son contadores, nunca capturas ni puntuaciones por frame.
+- **Modelo:** no viene en el repositorio (licencia y precisión por validar, ADR-003). Se instala como `android/app/src/main/assets/modelos/explicito.tflite` (≤ 10 MB) con `explicito.json`: `{"entrada": "FLOAT_0_1" | "FLOAT_MENOS1_1", "clasesPositivas": [índices]}` (los modelos `uint8` se detectan solos). La puntuación es la suma de las clases positivas; con una sola salida, esa salida. Sin modelo, la protección visual no escanea y Permisos lo indica. Umbral por defecto 0,8, configurable en Permisos (0,6–0,9).
+- **Pendiente:** delegado GPU/NNAPI (hoy solo CPU) y validar en el teléfono el tiempo por inferencia y la temperatura (Permisos muestra los ms promedio).

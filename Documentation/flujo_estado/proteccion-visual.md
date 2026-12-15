@@ -23,3 +23,10 @@
 - **Falso positivo:** se puede reportar desde la advertencia; queda marcado para ajustar el umbral, pero el strike no se revierte.
 - **Captura fallida** (`FLAG_SECURE`, error del sistema): se ignora sin strike y se cuenta como métrica.
 - **Presupuesto térmico:** si el estado térmico es ≥ moderado o la batería < 15 %, el intervalo de captura sube a 3 s y se registra.
+
+## Notas de implementación (Fase 6)
+
+- Una detección con un enfriamiento vigente (posible en una app de riesgo visual que no es de ocio) se trata como reincidencia: bloqueo hasta el fin del día.
+- El número de strike se limita a 3 (CHECK del DDL): en el ciclo 2 los strikes siguientes suben hasta 3 y ahí se quedan.
+- El escaneo empieza solo si el Gatekeeper permitió la app; una app bloqueada no se escanea.
+- Detalles del modelo, el umbral y las métricas: `Documentation/06-estructura-y-contrato-rn-kotlin.md`, Fase 6.
