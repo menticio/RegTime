@@ -36,6 +36,19 @@ export default function ClasificarAppsScreen() {
     }
   };
 
+  /** CU-09: solo las apps de riesgo visual se escanean. */
+  const marcarRiesgo = async (app: AppInstalada) => {
+    const riesgo = !app.esRiesgoVisual;
+    setApps(prev => prev.map(a => (a.packageName === app.packageName ? {...a, esRiesgoVisual: riesgo} : a)));
+    try {
+      await GuardModule.marcarRiesgoVisual(app.packageName, app.label, riesgo);
+      setError(null);
+    } catch (e) {
+      setError(mensajeDeError(e));
+      cargar();
+    }
+  };
+
   const visibles = useMemo(() => {
     const f = filtro.trim().toLowerCase();
     return f ? apps.filter(a => a.label.toLowerCase().includes(f) || a.packageName.includes(f)) : apps;
@@ -44,7 +57,10 @@ export default function ClasificarAppsScreen() {
   return (
     <View style={estilosPantalla.contenido}>
       <Titulo>Clasificar apps</Titulo>
-      <Texto tono="suave">Las apps de «Ocio» quedan bajo las reglas del día. Sin clasificar = Neutra.</Texto>
+      <Texto tono="suave">
+        Las apps de «Ocio» quedan bajo las reglas del día. Sin clasificar = Neutra. «Riesgo visual» = la protección visual escanea
+        su pantalla.
+      </Texto>
       <Campo etiqueta="Buscar" value={filtro} onChangeText={setFiltro} />
       <MensajeError mensaje={error} />
       <FlatList
@@ -59,6 +75,7 @@ export default function ClasificarAppsScreen() {
                 <Chip key={c} texto={CATEGORIA_APP_TEXTO[c]} activo={item.categoria === c} onPress={() => clasificar(item, c)} />
               ))}
             </Fila>
+            <Chip texto="Riesgo visual" activo={item.esRiesgoVisual} onPress={() => marcarRiesgo(item)} />
           </Tarjeta>
         )}
       />

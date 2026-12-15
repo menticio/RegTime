@@ -96,6 +96,7 @@ export default function DashboardImpactoScreen() {
               {m.minutosEntretenimiento < 0 && (
                 <Texto tono="suave">Sin dato: concede el acceso a estadísticas de uso en Permisos.</Texto>
               )}
+              <Texto tono={m.strikes > 0 ? 'aviso' : 'normal'}>Strikes: {m.strikes}</Texto>
               <Texto tono={m.manipulaciones > 0 ? 'aviso' : 'normal'}>Manipulaciones: {m.manipulaciones}</Texto>
               <Texto>
                 Días limpios: {m.diasLimpios}/{m.diasCerrados}
@@ -104,10 +105,11 @@ export default function DashboardImpactoScreen() {
           </Seccion>
           <Seccion titulo="Por día">
             {m.resumenes.map(r => (
-              <Texto key={r.fechaLogica} tono={r.manipulaciones > 0 ? 'aviso' : 'suave'}>
+              <Texto key={r.fechaLogica} tono={r.manipulaciones > 0 || r.strikes > 0 ? 'aviso' : 'suave'}>
                 {r.fechaLogica} · rutina {r.rutinaOk ? '✓' : '✗'} · tareas {r.tareasVerificadas}/{r.tareasTotales} · foco{' '}
                 {formatoMinutos(r.minutosFoco)} · retos {r.retosAprobados}
                 {r.minutosEntretenimiento >= 0 ? ` · ocio ${formatoMinutos(r.minutosEntretenimiento)}` : ''}
+                {r.strikes > 0 ? ` · strikes ${r.strikes}` : ''}
                 {r.modoEstricto ? ' · estricto' : ''}
               </Texto>
             ))}

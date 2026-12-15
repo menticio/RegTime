@@ -1,8 +1,9 @@
 /**
- * Onboarding de permisos (CU-12) + diagnóstico del spike de la Fase 0 (latencia y supervivencia).
+ * Onboarding de permisos (CU-12), protección visual (CU-09) y diagnóstico del spike de la Fase 0.
  */
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {AppState, PermissionsAndroid, Platform, ScrollView} from 'react-native';
+import {ProteccionVisual} from '../components/ProteccionVisual';
 import {Boton, MensajeError, Seccion, Tarjeta, Texto, Titulo} from '../components/ui';
 import GuardModule, {type Permisos, type SpikeLogEntry} from '../native/NativeGuardModule';
 import {mensajeDeError} from '../native/errors';
@@ -99,6 +100,8 @@ export default function OnboardingPermisosScreen() {
           onPress={() => GuardModule.openUsageAccessSettings()}
         />
       </Seccion>
+
+      <ProteccionVisual />
 
       <Seccion titulo={`Latencia de bloqueo (objetivo < ${LATENCY_TARGET_MS} ms)`}>
         {stats ? (

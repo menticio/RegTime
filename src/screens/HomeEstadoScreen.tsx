@@ -119,6 +119,9 @@ export default function HomeEstadoScreen({irA}: {irA: (tab: string) => void}) {
             </Texto>
             <Texto tono={estado.contexto === 'EMPRESA' ? 'aviso' : 'suave'}>{CONTEXTO_TEXTO[estado.contexto] ?? estado.contexto}</Texto>
             {estado.modoEstricto && <Texto tono="aviso">Modo estricto activo (no hubo check-in a tiempo)</Texto>}
+            {estado.enfriamientoHastaMs > 0 && (
+              <Texto tono="mal">Ocio bloqueado por strikes hasta las {formatoHora(estado.enfriamientoHastaMs)}</Texto>
+            )}
             {estado.concesionHastaMs > 0 && (
               <Texto tono="bien">Ocio concedido hasta las {formatoHora(estado.concesionHastaMs)}</Texto>
             )}

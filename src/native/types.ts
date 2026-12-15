@@ -109,3 +109,10 @@ export const RIGOR_TEXTO: Record<string, string> = {
   PAUSAR: 'Pausar',
   REINICIAR: 'Reiniciar',
 };
+
+/** Strike: '' = advertencia (RN-04). */
+export const ALCANCE_STRIKE_TEXTO: Record<string, string> = {
+  '': 'Advertencia',
+  ENFRIAMIENTO: 'Enfriamiento',
+  EXTENDIDO_DIA: 'Bloqueo hasta el fin del día',
+};
