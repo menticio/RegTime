@@ -57,6 +57,21 @@ class DaySnapshotRepository(
     return perfil
   }
 
+  /** RF-05 (check-in tardío o ausente; nunca el primer día) o RN-11 (manipulación el día anterior). */
+  suspend fun modoEstricto(fecha: LocalDate): Boolean =
+      (db.checkins().para(fecha)?.aTiempo != true && db.checkins().hayAnteriorA(fecha)) ||
+          db.auditoria().hayEvento(fecha.minusDays(1), TipoEvento.MANIPULACION)
+
+  /** Perfil efectivo de cualquier día lógico (override del día o perfil por días de la semana). */
+  suspend fun perfilDe(fecha: LocalDate): PerfilEntity {
+    val perfiles = db.perfiles().activos().ifEmpty { listOf(asegurarPerfilPorDefecto()) }
+    return PerfilResolver.efectivo(perfiles, fecha, db.perfiles().override(fecha)?.perfilId) ?: perfiles.first()
+  }
+
+  /** Instante (epoch ms) en que empieza el día lógico [fecha]: la hora de despertar de su perfil (RN-07). */
+  suspend fun inicioDia(fecha: LocalDate): Long =
+      fecha.atTime(perfilDe(fecha).horaDespertar).atZone(clock.zone()).toInstant().toEpochMilli()
+
   suspend fun resolverDia(ahora: TimePoint = TimePoint.from(clock)): DiaResuelto {
     val perfiles = db.perfiles().activos().ifEmpty { listOf(asegurarPerfilPorDefecto()) }
     val local = DayClock.localDateTime(ahora.wallMs, ahora.zone).toLocalDate()
@@ -75,10 +90,7 @@ class DaySnapshotRepository(
     val hora: LocalTime = DayClock.localDateTime(ahora.wallMs, ahora.zone).toLocalTime()
 
     val checkinHoy = db.checkins().para(dia.fecha)
-    // RF-05 (check-in tardío o ausente; nunca el primer día) o RN-11 (manipulación el día anterior).
-    val modoEstricto =
-        (checkinHoy?.aTiempo != true && db.checkins().hayAnteriorA(dia.fecha)) ||
-            db.auditoria().hayEvento(dia.fecha.minusDays(1), TipoEvento.MANIPULACION)
+    val modoEstricto = modoEstricto(dia.fecha)
 
     val registros = db.rutina().registros(dia.fecha).associateBy { it.pasoId }
     val pasos =

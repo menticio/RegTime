@@ -188,9 +188,7 @@ class RetoService(
 
   suspend fun progreso(): ProgresoRetos {
     val porCaja = db.retos().porCaja().associate { it.caja to it.cantidad }
-    val dia = repo.resolverDia()
-    // El día lógico empieza a la hora de despertar del perfil efectivo (RN-07).
-    val inicioDia = dia.fecha.atTime(dia.perfil.horaDespertar).atZone(dia.ahora.zone).toInstant().toEpochMilli()
+    val inicioDia = repo.inicioDia(repo.resolverDia().fecha)
     return ProgresoRetos(
         porCaja = (1..Leitner.CAJAS).map { porCaja[it] ?: 0 },
         total = porCaja.values.sum(),
