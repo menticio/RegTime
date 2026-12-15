@@ -1,5 +1,4 @@
 import React, {useEffect, useState} from 'react';
-import {Switch} from 'react-native';
 import GuardModule, {type AppInstalada, type TareaNativa, type ZonaNativa} from '../native/NativeGuardModule';
 import {
   CATEGORIA_TAREA_TEXTO,
@@ -8,7 +7,7 @@ import {
   type TipoValidacionTarea,
 } from '../native/types';
 import {normalizarHora} from '../utils/hora';
-import {Campo, Chip, Fila, Tarjeta, Texto} from './ui';
+import {Campo, Chip, Fila, Interruptor, Tarjeta, Texto} from './ui';
 
 export type BorradorTarea = {
   titulo: string;
@@ -96,13 +95,13 @@ export function EditorTarea({
       {valor.validacion === 'UBICACION' && <SelectorZona seleccion={valor.zonaId} onChange={zonaId => onChange({zonaId})} />}
       <Fila>
         <Texto tono="suave">★ Requerida para ocio</Texto>
-        <Switch value={valor.requerida} onValueChange={v => onChange({requerida: v})} />
+        <Interruptor value={valor.requerida} onValueChange={v => onChange({requerida: v})} />
       </Fila>
       {valor.categoria === 'EMPRESA' && (
         <>
           <Fila>
             <Texto tono="suave">Crítica (bloquea el ocio si vence)</Texto>
-            <Switch value={valor.critica} onValueChange={v => onChange({critica: v})} />
+            <Interruptor value={valor.critica} onValueChange={v => onChange({critica: v})} />
           </Fila>
           <Campo
             etiqueta={valor.critica ? 'Hora límite (HH:MM)' : 'Hora límite (HH:MM, opcional)'}

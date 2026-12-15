@@ -2,7 +2,11 @@
 
     <!-- Base application theme. -->
     <style name="AppTheme" parent="Theme.AppCompat.DayNight.NoActionBar">
-        <!-- Customize your theme here. -->
+        <!-- Negro de fondo desde el arranque: sin el destello gris del tema por defecto antes de que cargue RN. -->
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:statusBarColor">@android:color/black</item>
+        <item name="android:navigationBarColor">#FF120D1C</item>
+        <item name="colorAccent">#FF9B6BFF</item>
         <item name="android:editTextBackground">@drawable/rn_edit_text_material</item>
     </style>
 

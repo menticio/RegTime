@@ -1,8 +1,8 @@
 import React, {useCallback, useEffect, useState} from 'react';
-import {ScrollView} from 'react-native';
+import {ScrollView, StyleSheet, View} from 'react-native';
 import {aTareaNativa, borradorVacio, EditorTarea, type BorradorTarea} from '../components/EditorTarea';
-import {Boton, Campo, Fila, MensajeError, Seccion, Tarjeta, Texto, Titulo} from '../components/ui';
-import GuardModule, {type TareaNativa} from '../native/NativeGuardModule';
+import {Boton, Campo, colores, Etiqueta, Fila, MensajeError, Seccion, Tarjeta, Texto, Titulo} from '../components/ui';
+import GuardModule, {type EstadoDiaNativo, type TareaNativa} from '../native/NativeGuardModule';
 import {codigoDeError, mensajeDeError} from '../native/errors';
 import {CONTEXTO_TEXTO, ESTADO_TEXTO, FASE_TEXTO, FRANJA_TEXTO, MOTIVO_TEXTO} from '../native/types';
 import {useEstadoDia} from '../native/useEstadoDia';
@@ -112,12 +112,24 @@ export default function HomeEstadoScreen({irA}: {irA: (tab: string) => void}) {
       <MensajeError mensaje={error ?? errorAccion} />
       {estado && (
         <>
-          <Tarjeta>
-            <Texto>{FASE_TEXTO[estado.fase] ?? estado.fase}</Texto>
-            <Texto tono="suave">
-              {estado.fechaLogica} · {FRANJA_TEXTO[estado.franja] ?? estado.franja} · Perfil {estado.perfilNombre}
-            </Texto>
-            <Texto tono={estado.contexto === 'EMPRESA' ? 'aviso' : 'suave'}>{CONTEXTO_TEXTO[estado.contexto] ?? estado.contexto}</Texto>
+          <Tarjeta destacada>
+            <View style={est.estadoFila}>
+              <View style={[est.luz, {backgroundColor: colorDeFase(estado)}, {boxShadow: `0 0 12px ${colorDeFase(estado)}`}]} />
+              <View style={est.estadoTexto}>
+                <Texto grande>{FASE_TEXTO[estado.fase] ?? estado.fase}</Texto>
+              </View>
+            </View>
+            <View style={est.etiquetas}>
+              <Fila>
+                <Etiqueta texto={fechaCorta(estado.fechaLogica)} />
+                <Etiqueta texto={FRANJA_TEXTO[estado.franja] ?? estado.franja} />
+                <Etiqueta texto={`Perfil ${estado.perfilNombre}`} />
+                <Etiqueta
+                  texto={CONTEXTO_TEXTO[estado.contexto] ?? estado.contexto}
+                  tono={estado.contexto === 'EMPRESA' ? 'aviso' : 'normal'}
+                />
+              </Fila>
+            </View>
             {estado.modoEstricto && <Texto tono="aviso">Modo estricto activo (no hubo check-in a tiempo)</Texto>}
             {estado.enfriamientoHastaMs > 0 && (
               <Texto tono="mal">Ocio bloqueado por strikes hasta las {formatoHora(estado.enfriamientoHastaMs)}</Texto>
@@ -233,3 +245,38 @@ export default function HomeEstadoScreen({irA}: {irA: (tab: string) => void}) {
     </ScrollView>
   );
 }
+
+/** Luz de estado: verde con ocio, rosa con bloqueo por strikes, ámbar en modo estricto, morado en el resto. */
+function colorDeFase(estado: EstadoDiaNativo): string {
+  if (estado.enfriamientoHastaMs > 0) {
+    return colores.mal;
+  }
+  if (estado.fase === 'OCIO_DISPONIBLE') {
+    return colores.bien;
+  }
+  if (estado.modoEstricto || estado.fase === 'CHECKIN_PENDIENTE_ESTRICTO') {
+    return colores.aviso;
+  }
+  return colores.acento;
+}
+
+const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+
+/** «2026-12-15» → «lun 15 dic». Si no tiene ese formato, se muestra tal cual. */
+function fechaCorta(fecha: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(fecha);
+  if (!m) {
+    return fecha;
+  }
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return `${DIAS[d.getDay()]} ${d.getDate()} ${MESES[d.getMonth()]}`;
+}
+
+const est = StyleSheet.create({
+  // La luz se alinea con la primera línea del estado aunque este ocupe dos.
+  estadoFila: {flexDirection: 'row', alignItems: 'flex-start'},
+  luz: {width: 12, height: 12, borderRadius: 6, marginRight: 12, marginTop: 10},
+  estadoTexto: {flex: 1},
+  etiquetas: {marginTop: 14},
+});

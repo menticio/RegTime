@@ -1,6 +1,6 @@
 import React, {useCallback, useEffect, useState} from 'react';
-import {ScrollView, Switch} from 'react-native';
-import {Boton, Campo, Chip, Fila, MensajeError, Seccion, Texto, Titulo} from '../components/ui';
+import {ScrollView} from 'react-native';
+import {Boton, Campo, Chip, Fila, Interruptor, MensajeError, Seccion, Texto, Titulo} from '../components/ui';
 import GuardModule, {type PerfilNativo} from '../native/NativeGuardModule';
 import {mensajeDeError} from '../native/errors';
 import {RIGOR_TEXTO} from '../native/types';
@@ -118,7 +118,7 @@ export default function PerfilScreen() {
         </Fila>
         <Fila>
           <Texto tono="suave">Predeterminado</Texto>
-          <Switch value={actual.esPredeterminado} onValueChange={v => set({esPredeterminado: v})} />
+          <Interruptor value={actual.esPredeterminado} onValueChange={v => set({esPredeterminado: v})} />
         </Fila>
       </Seccion>
       <Seccion titulo="Horario (HH:MM, vacío = sin valor)">
