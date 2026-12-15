@@ -1,11 +1,13 @@
 package com.regtime.platform.permissions
 
 import android.Manifest
+import android.app.AppOpsManager
 import android.app.NotificationManager
 import android.content.pm.PackageManager
 import android.content.ComponentName
 import android.content.Context
 import android.os.PowerManager
+import android.os.Process
 import android.provider.Settings
 import android.text.TextUtils
 
@@ -33,4 +35,13 @@ object PermissionChecker {
   /** Geocercas y SSID con la app en segundo plano (Fase 3). */
   fun ubicacionSegundoPlano(ctx: Context): Boolean =
       ctx.checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+  /** Estadísticas de uso del SO (minutos en apps de ocio para CU-10). Se concede en Ajustes. */
+  fun estadisticasUso(ctx: Context): Boolean {
+    val ops = ctx.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
+    val modo = ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), ctx.packageName)
+    return if (modo == AppOpsManager.MODE_DEFAULT) {
+      ctx.checkCallingOrSelfPermission(Manifest.permission.PACKAGE_USAGE_STATS) == PackageManager.PERMISSION_GRANTED
+    } else modo == AppOpsManager.MODE_ALLOWED
+  }
 }

@@ -9,6 +9,7 @@ import com.facebook.react.defaults.DefaultReactHost.getDefaultReactHost
 import com.regtime.bridge.GuardPackage
 import com.regtime.platform.contexto.ContextoPlataforma
 import com.regtime.platform.focus.FocusForegroundService
+import com.regtime.platform.sync.SyncWorker
 import com.regtime.platform.system.HealthCheckWorker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -31,6 +32,7 @@ class MainApplication : Application(), ReactApplication {
     super.onCreate()
     loadReactNative(this)
     HealthCheckWorker.programar(this)
+    SyncWorker.programar(this)
     restaurarFocus()
     ContextoPlataforma.iniciar(this)
     importarRetos()

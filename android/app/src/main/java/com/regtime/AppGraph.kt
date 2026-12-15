@@ -3,6 +3,7 @@ package com.regtime
 import android.content.Context
 import com.regtime.data.db.AppDatabase
 import com.regtime.data.repo.DaySnapshotRepository
+import com.regtime.data.sync.SyncService
 import com.regtime.domain.access.AccessPolicy
 import com.regtime.domain.contexto.ContextTracker
 import com.regtime.domain.contexto.TareaUbicacionService
@@ -10,13 +11,18 @@ import com.regtime.domain.contexto.ZonaService
 import com.regtime.domain.dia.DiaService
 import com.regtime.domain.focus.FocusSessionManager
 import com.regtime.domain.foto.TareaFotoService
+import com.regtime.domain.metricas.MetricasService
+import com.regtime.domain.metricas.ResumenService
 import com.regtime.domain.recordatorio.RecordatorioService
 import com.regtime.domain.retos.RetoService
 import com.regtime.domain.retos.Semilla
 import com.regtime.platform.contexto.AndroidSensorUbicacion
+import com.regtime.platform.metricas.UsoAppsAndroid
 import com.regtime.platform.monitor.HardAllowlist
 import com.regtime.platform.recordatorio.RecordatorioNotifier
 import com.regtime.platform.retos.VozIngles
+import com.regtime.platform.sync.PrefsAlmacenSesion
+import com.regtime.platform.sync.SupabaseHttp
 import com.regtime.platform.time.AndroidClock
 
 /**
@@ -42,6 +48,15 @@ class AppGraph private constructor(private val context: Context) {
           snapshots,
           semilla = { context.assets.open(Semilla.RUTA).bufferedReader().use { Semilla.parse(it.readText()) } },
           vozDisponible = { VozIngles.disponible(context) },
+      )
+  val resumenes = ResumenService(db, snapshots, UsoAppsAndroid(context))
+  val metricas = MetricasService(db, snapshots, resumenes)
+  val sync =
+      SyncService(
+          db,
+          SupabaseHttp.desdeConfig(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_ANON_KEY, clock::nowWallMs),
+          PrefsAlmacenSesion(context),
+          clock::nowWallMs,
       )
   val accessPolicy = AccessPolicy(db, snapshots, focus, recordatorios, RecordatorioNotifier(context.applicationContext))
 

@@ -73,6 +73,16 @@ def enableProguardInReleaseBuilds = false
  */
 def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
 
+// Fase 5: proyecto de Supabase para el respaldo (ADR-004). Se lee de android/local.properties
+// (no versionado) o de variables de entorno; sin valores, la app compila con el sync desactivado.
+def propiedadesLocales = new Properties()
+def archivoLocal = rootProject.file("local.properties")
+if (archivoLocal.exists()) {
+    archivoLocal.withInputStream { propiedadesLocales.load(it) }
+}
+def supabaseUrl = propiedadesLocales.getProperty("supabase.url") ?: System.getenv("REGTIME_SUPABASE_URL") ?: ""
+def supabaseAnonKey = propiedadesLocales.getProperty("supabase.anonKey") ?: System.getenv("REGTIME_SUPABASE_ANON_KEY") ?: ""
+
 android {
     ndkVersion rootProject.ext.ndkVersion
     buildToolsVersion rootProject.ext.buildToolsVersion
@@ -85,6 +95,12 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
         versionName "1.0"
+        // La clave anónima es pública por diseño: la seguridad está en RLS (user_id = auth.uid()).
+        buildConfigField "String", "SUPABASE_URL", "\"${supabaseUrl}\""
+        buildConfigField "String", "SUPABASE_ANON_KEY", "\"${supabaseAnonKey}\""
+    }
+    buildFeatures {
+        buildConfig true
     }
     signingConfigs {
         debug {
