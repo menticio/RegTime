@@ -20,6 +20,7 @@ import com.regtime.data.db.entities.RegistroRutinaEntity
 import com.regtime.data.db.entities.ResumenJornadaEntity
 import com.regtime.data.db.entities.RetoInglesEntity
 import com.regtime.data.db.entities.SesionFocoEntity
+import com.regtime.data.db.entities.StrikeEntity
 import com.regtime.data.db.entities.TareaEntity
 import com.regtime.data.db.entities.TipoEvento
 import com.regtime.data.db.entities.ZonaEntity
@@ -49,6 +50,10 @@ interface AppClasificadaDao {
   @Query("SELECT * FROM apps_clasificadas WHERE deleted_at IS NULL") suspend fun todas(): List<AppClasificadaEntity>
 
   @Upsert suspend fun upsertAll(apps: List<AppClasificadaEntity>)
+
+  /** Apps que la protección visual escanea (CU-09). */
+  @Query("SELECT package_name FROM apps_clasificadas WHERE es_riesgo_visual = 1 AND deleted_at IS NULL")
+  suspend fun riesgoVisual(): List<String>
 }
 
 @Dao
@@ -220,6 +225,7 @@ interface ResumenDao {
       "SELECT DISTINCT fecha_logica FROM (" +
           "SELECT fecha_logica FROM eventos_auditoria UNION SELECT fecha_logica FROM tareas_diarias " +
           "UNION SELECT fecha_logica FROM registro_rutina UNION SELECT fecha_logica FROM sesiones_foco " +
+          "UNION SELECT fecha_logica FROM eventos_strike " +
           "UNION SELECT fecha_logica_objetivo FROM checkins_nocturnos) WHERE fecha_logica < :hoy ORDER BY fecha_logica")
   suspend fun diasConActividadAntesDe(hoy: LocalDate): List<LocalDate>
 
@@ -233,4 +239,19 @@ interface ResumenDao {
 
   @Query("SELECT COUNT(*) FROM intentos_reto WHERE aprobado = 1 AND ocurrido_en >= :desde AND ocurrido_en < :hasta")
   suspend fun retosAprobados(desde: Long, hasta: Long): Int
+
+  @Query("SELECT COUNT(*) FROM eventos_strike WHERE fecha_logica = :fecha AND deleted_at IS NULL")
+  suspend fun strikes(fecha: LocalDate): Int
+}
+
+@Dao
+interface StrikeDao {
+  @Query("SELECT * FROM eventos_strike WHERE fecha_logica = :fecha AND deleted_at IS NULL ORDER BY ocurrido_en, id")
+  suspend fun delDia(fecha: LocalDate): List<StrikeEntity>
+
+  @Query("SELECT * FROM eventos_strike WHERE id = :id") suspend fun porId(id: String): StrikeEntity?
+
+  @Insert(onConflict = OnConflictStrategy.ABORT) suspend fun insertar(strike: StrikeEntity)
+
+  @Upsert suspend fun upsert(strike: StrikeEntity)
 }

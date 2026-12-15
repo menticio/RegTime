@@ -18,6 +18,7 @@ import com.regtime.data.db.dao.RecordatorioDao
 import com.regtime.data.db.dao.ResumenDao
 import com.regtime.data.db.dao.RetoDao
 import com.regtime.data.db.dao.RutinaDao
+import com.regtime.data.db.dao.StrikeDao
 import com.regtime.data.db.dao.TareaDao
 import com.regtime.data.db.dao.ZonaDao
 import com.regtime.data.db.entities.AppClasificadaEntity
@@ -34,6 +35,7 @@ import com.regtime.data.db.entities.RegistroRutinaEntity
 import com.regtime.data.db.entities.ResumenJornadaEntity
 import com.regtime.data.db.entities.RetoInglesEntity
 import com.regtime.data.db.entities.SesionFocoEntity
+import com.regtime.data.db.entities.StrikeEntity
 import com.regtime.data.db.entities.TareaEntity
 import com.regtime.data.db.entities.ZonaEntity
 import com.regtime.data.db.entities.ZonaWifiEntity
@@ -55,15 +57,16 @@ class Migracion1a2 : AutoMigrationSpec {
  * Cada cambio de esquema = nueva versión + migración + JSON exportado en app/schemas.
  */
 @Database(
-    version = 5,
+    version = 6,
     exportSchema = true,
-    // v2 (Fase 2) a v5 (Fase 5): solo tablas nuevas, sin cambios en las existentes.
+    // v2 (Fase 2) a v6 (Fase 6): solo tablas nuevas, sin cambios en las existentes.
     autoMigrations =
         [
             AutoMigration(from = 1, to = 2, spec = Migracion1a2::class),
             AutoMigration(from = 2, to = 3),
             AutoMigration(from = 3, to = 4),
             AutoMigration(from = 4, to = 5),
+            AutoMigration(from = 5, to = 6),
         ],
     entities =
         [
@@ -84,6 +87,7 @@ class Migracion1a2 : AutoMigrationSpec {
             RetoInglesEntity::class,
             IntentoRetoEntity::class,
             ResumenJornadaEntity::class,
+            StrikeEntity::class,
         ],
 )
 @TypeConverters(Converters::class)
@@ -111,6 +115,8 @@ abstract class AppDatabase : RoomDatabase() {
   abstract fun retos(): RetoDao
 
   abstract fun resumenes(): ResumenDao
+
+  abstract fun strikes(): StrikeDao
 
   companion object {
     private const val NOMBRE = "regtime.db"

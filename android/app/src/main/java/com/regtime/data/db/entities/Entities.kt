@@ -316,11 +316,33 @@ data class ResumenJornadaEntity(
     @ColumnInfo(name = "tareas_totales") val tareasTotales: Int,
     @ColumnInfo(name = "minutos_foco") val minutosFoco: Int,
     @ColumnInfo(name = "retos_aprobados") val retosAprobados: Int,
-    /** Fase 6 (strikes): 0 hasta entonces. */
     val strikes: Int,
     val manipulaciones: Int,
     /** Minutos en apps de ocio según las estadísticas de uso del SO; null sin ese permiso. */
     @ColumnInfo(name = "minutos_entretenimiento") val minutosEntretenimiento: Int?,
     @ColumnInfo(name = "cerrado_en") val cerradoEn: Long,
+    @Embedded val sync: SyncMeta,
+)
+
+// ---------- Esquema v6 (Fase 6) ----------
+
+/**
+ * Strike por contenido explícito (CU-09, RN-04). Solo el evento estructurado: la captura nunca se
+ * guarda. alcance_bloqueo NULL = advertencia; si no, bloquea hasta bloqueado_hasta (pared y monotónico).
+ */
+@Entity(tableName = "eventos_strike", indices = [Index(value = ["fecha_logica", "ciclo"], name = "idx_strikes_fecha")])
+data class StrikeEntity(
+    @PrimaryKey val id: String,
+    @ColumnInfo(name = "fecha_logica") val fechaLogica: LocalDate,
+    @ColumnInfo(defaultValue = "1") val ciclo: Int,
+    @ColumnInfo(name = "numero_strike") val numero: Int,
+    @ColumnInfo(name = "package_name") val packageName: String,
+    @ColumnInfo(name = "puntuacion_modelo") val puntuacion: Double,
+    @ColumnInfo(name = "ocurrido_en") val ocurridoEn: Long,
+    @ColumnInfo(name = "alcance_bloqueo") val alcance: AlcanceBloqueo? = null,
+    @ColumnInfo(name = "bloqueado_hasta") val bloqueadoHasta: Long? = null,
+    @ColumnInfo(name = "bloqueado_hasta_elapsed") val bloqueadoHastaElapsed: Long? = null,
+    @ColumnInfo(name = "boot_count") val bootCount: Int? = null,
+    @ColumnInfo(name = "reportado_falso_positivo", defaultValue = "0") val falsoPositivo: Boolean = false,
     @Embedded val sync: SyncMeta,
 )

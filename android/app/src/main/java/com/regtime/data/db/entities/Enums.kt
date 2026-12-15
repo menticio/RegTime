@@ -19,6 +19,9 @@ enum class OrigenConcesion { RETO, DIRECTA }
 
 enum class ModalidadReto { SELECCION, ESCRITURA, VOZ }
 
+/** RN-04: enfriamiento del strike 3 o bloqueo hasta el fin del día lógico (ciclo ≥ 2). */
+enum class AlcanceBloqueo { ENFRIAMIENTO, EXTENDIDO_DIA }
+
 enum class TipoEvento {
   TAREA,
   SESION_FOCO,
