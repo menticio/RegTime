@@ -297,3 +297,30 @@ data class IntentoRetoEntity(
     @ColumnInfo(name = "concesion_id") val concesionId: String? = null,
     @Embedded val sync: SyncMeta,
 )
+
+// ---------- Esquema v5 (Fase 5) ----------
+
+/** Snapshot de cierre del día lógico (CU-10). No es fuente de verdad en vivo: se calcula al cerrar el día. */
+@Entity(
+    tableName = "resumen_jornada",
+    foreignKeys = [ForeignKey(entity = PerfilEntity::class, parentColumns = ["id"], childColumns = ["perfil_id"])],
+    indices = [Index("perfil_id")],
+)
+data class ResumenJornadaEntity(
+    @PrimaryKey @ColumnInfo(name = "fecha_logica") val fechaLogica: LocalDate,
+    @ColumnInfo(name = "perfil_id") val perfilId: String,
+    @ColumnInfo(name = "checkin_a_tiempo") val checkinATiempo: Boolean,
+    @ColumnInfo(name = "modo_estricto") val modoEstricto: Boolean,
+    @ColumnInfo(name = "rutina_ok") val rutinaOk: Boolean,
+    @ColumnInfo(name = "tareas_verificadas") val tareasVerificadas: Int,
+    @ColumnInfo(name = "tareas_totales") val tareasTotales: Int,
+    @ColumnInfo(name = "minutos_foco") val minutosFoco: Int,
+    @ColumnInfo(name = "retos_aprobados") val retosAprobados: Int,
+    /** Fase 6 (strikes): 0 hasta entonces. */
+    val strikes: Int,
+    val manipulaciones: Int,
+    /** Minutos en apps de ocio según las estadísticas de uso del SO; null sin ese permiso. */
+    @ColumnInfo(name = "minutos_entretenimiento") val minutosEntretenimiento: Int?,
+    @ColumnInfo(name = "cerrado_en") val cerradoEn: Long,
+    @Embedded val sync: SyncMeta,
+)

@@ -17,6 +17,7 @@ import com.regtime.data.db.entities.PasoRutinaEntity
 import com.regtime.data.db.entities.PerfilEntity
 import com.regtime.data.db.entities.RecordatorioEntity
 import com.regtime.data.db.entities.RegistroRutinaEntity
+import com.regtime.data.db.entities.ResumenJornadaEntity
 import com.regtime.data.db.entities.RetoInglesEntity
 import com.regtime.data.db.entities.SesionFocoEntity
 import com.regtime.data.db.entities.TareaEntity
@@ -203,4 +204,33 @@ interface RetoDao {
   suspend fun porCaja(): List<ConteoCaja>
 
   @Query("SELECT COUNT(*) FROM intentos_reto WHERE aprobado = 1 AND ocurrido_en >= :desde") suspend fun aciertosDesde(desde: Long): Int
+}
+
+@Dao
+interface ResumenDao {
+  @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insertar(resumen: ResumenJornadaEntity)
+
+  @Query("SELECT * FROM resumen_jornada WHERE fecha_logica >= :desde AND deleted_at IS NULL ORDER BY fecha_logica DESC")
+  suspend fun desde(desde: LocalDate): List<ResumenJornadaEntity>
+
+  @Query("SELECT fecha_logica FROM resumen_jornada") suspend fun fechasCerradas(): List<LocalDate>
+
+  /** Días lógicos con actividad registrada antes de [hoy]. */
+  @Query(
+      "SELECT DISTINCT fecha_logica FROM (" +
+          "SELECT fecha_logica FROM eventos_auditoria UNION SELECT fecha_logica FROM tareas_diarias " +
+          "UNION SELECT fecha_logica FROM registro_rutina UNION SELECT fecha_logica FROM sesiones_foco " +
+          "UNION SELECT fecha_logica_objetivo FROM checkins_nocturnos) WHERE fecha_logica < :hoy ORDER BY fecha_logica")
+  suspend fun diasConActividadAntesDe(hoy: LocalDate): List<LocalDate>
+
+  @Query(
+      "SELECT COALESCE(SUM(segundos_validos), 0) FROM sesiones_foco " +
+          "WHERE fecha_logica = :fecha AND estado = 'COMPLETADA' AND deleted_at IS NULL")
+  suspend fun segundosFocoCompletados(fecha: LocalDate): Long
+
+  @Query("SELECT COUNT(*) FROM eventos_auditoria WHERE fecha_logica = :fecha AND tipo = :tipo AND deleted_at IS NULL")
+  suspend fun eventos(fecha: LocalDate, tipo: TipoEvento): Int
+
+  @Query("SELECT COUNT(*) FROM intentos_reto WHERE aprobado = 1 AND ocurrido_en >= :desde AND ocurrido_en < :hasta")
+  suspend fun retosAprobados(desde: Long, hasta: Long): Int
 }

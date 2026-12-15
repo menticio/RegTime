@@ -3,6 +3,7 @@ package com.regtime.data.db
 import androidx.room.testing.MigrationTestHelper
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -85,6 +86,28 @@ class MigracionesTest {
       db.query("SELECT COUNT(*) FROM concesiones_ocio").use {
         it.moveToFirst()
         assertEquals(1, it.getInt(0))
+      }
+    }
+  }
+
+  @Test
+  fun `v4 a v5 crea resumen_jornada`() {
+    helper.createDatabase(DB, 4).close()
+    helper.runMigrationsAndValidate(DB, 5, true).use { db ->
+      db.execSQL(
+          "INSERT INTO perfiles_horarios (id, nombre, dias_semana, es_predeterminado, hora_despertar, hora_limite_noche, " +
+              "min_tareas, max_tareas, rigor_focus, intervalo_recordatorio_min, duracion_concesion_min, " +
+              "enfriamiento_min_strike3, retos_ingles_habilitados, created_at, updated_at) " +
+              "VALUES ('p1', 'General', 127, 1, '04:00', '23:00', 3, 5, 'PAUSAR', 30, 30, 30, 0, 1, 1)")
+      db.execSQL(
+          "INSERT INTO resumen_jornada (fecha_logica, perfil_id, checkin_a_tiempo, modo_estricto, rutina_ok, " +
+              "tareas_verificadas, tareas_totales, minutos_foco, retos_aprobados, strikes, manipulaciones, cerrado_en, " +
+              "created_at, updated_at) VALUES ('2026-12-14', 'p1', 1, 0, 1, 2, 3, 50, 1, 0, 0, 1, 1, 1)")
+      db.query("SELECT version, synced_version, minutos_entretenimiento FROM resumen_jornada").use {
+        it.moveToFirst()
+        assertEquals(1, it.getInt(0))
+        assertEquals(0, it.getInt(1))
+        assertTrue(it.isNull(2))
       }
     }
   }
