@@ -14,25 +14,31 @@ import com.facebook.react.module.annotations.ReactModule
 import com.regtime.AppGraph
 import com.regtime.bridge.specs.NativeGuardModuleSpec
 import com.regtime.core.id.Uuid7
+import com.regtime.data.db.entities.ModalidadReto
 import com.regtime.data.db.entities.RespuestaRecordatorio
 import com.regtime.domain.contexto.TareaUbicacionService
 import com.regtime.domain.dia.ReglaException
 import com.regtime.domain.focus.FocusVista
+import com.regtime.domain.foto.MedicionLuz
 import com.regtime.domain.gatekeeper.CategoriaApp
 import com.regtime.platform.contexto.ContextoPlataforma
 import com.regtime.platform.diagnostics.SpikeStore
 import com.regtime.platform.focus.FocusForegroundService
+import com.regtime.platform.foto.FotoActivity
+import com.regtime.platform.foto.FotoSolicitudes
 import com.regtime.platform.permissions.PermissionChecker
+import com.regtime.platform.retos.VozIngles
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Puente RN → Kotlin. Contrato: src/native/NativeGuardModule.ts.
  * Solo traduce tipos y errores; la lógica vive en los servicios de dominio (DiaService, FocusSessionManager,
- * RecordatorioService, ZonaService, TareaUbicacionService).
+ * RecordatorioService, ZonaService, TareaUbicacionService, TareaFotoService, RetoService).
  */
 @ReactModule(name = GuardModule.NAME)
 class GuardModule(private val reactContext: ReactApplicationContext) :
@@ -197,6 +203,62 @@ class GuardModule(private val reactContext: ReactApplicationContext) :
 
   override fun completarTareaUbicacion(tareaId: String, alternativaTecnica: String, promise: Promise) =
       run(promise) { graph.tareasUbicacion.completar(tareaId, alternativaTecnica.takeIf { it.isNotEmpty() }).name }
+
+  // ---------- Foto en vivo (RF-07) ----------
+
+  override fun validarPasoConFoto(pasoId: String, promise: Promise) =
+      run(promise) { graph.dia.completarPasoConFoto(pasoId, medirLuz()).name }
+
+  override fun completarTareaFoto(tareaId: String, alternativaTecnica: String, promise: Promise) =
+      run(promise) {
+        if (alternativaTecnica.isNotEmpty()) graph.tareasFoto.alternativa(tareaId, alternativaTecnica).name
+        else graph.tareasFoto.completar(tareaId, medirLuz()).name
+      }
+
+  /** Abre FotoActivity y espera la medición: la luminancia nunca pasa por JS. */
+  private suspend fun medirLuz(): MedicionLuz {
+    val (id, espera) = FotoSolicitudes.nueva()
+    withContext(Dispatchers.Main) {
+      val actividad = reactContext.currentActivity
+      val intent = FotoActivity.intent(reactContext, id)
+      if (actividad != null) actividad.startActivity(intent)
+      else reactContext.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+    return when (val r = espera.await()) {
+      is FotoSolicitudes.Resultado.Medida -> r.medicion
+      FotoSolicitudes.Resultado.Cancelada -> throw ReglaException(ReglaException.CANCELADO, "Foto cancelada")
+      FotoSolicitudes.Resultado.SinPermiso -> throw ReglaException(ReglaException.PERMISO, "Permite la cámara para validar con foto")
+      is FotoSolicitudes.Resultado.Fallo -> throw ReglaException.regla(r.mensaje)
+    }
+  }
+
+  // ---------- Retos de inglés (CU-08) ----------
+
+  override fun solicitarReto(packageName: String, modalidad: String, promise: Promise) =
+      run(promise) {
+        val m = modalidad.takeIf { it.isNotEmpty() }?.let { Mappers.enumDe<ModalidadReto>(it, "Modalidad") }
+        Mappers.reto(graph.retos.solicitar(packageName.takeIf { it.isNotEmpty() }, m))
+      }
+
+  override fun responderReto(retoId: String, respuesta: String, modalidad: String, promise: Promise) =
+      run(promise) {
+        Mappers.resultadoReto(graph.retos.responder(retoId, respuesta, Mappers.enumDe<ModalidadReto>(modalidad, "Modalidad")))
+      }
+
+  override fun getProgresoRetos(promise: Promise) = run(promise) { Mappers.progresoRetos(graph.retos.progreso()) }
+
+  override fun getVozDisponible(promise: Promise) = run(promise) { VozIngles.disponible(reactContext.applicationContext) }
+
+  override fun escucharIngles(promise: Promise) =
+      run(promise) {
+        Arguments.createArray().apply { VozIngles.escuchar(reactContext.applicationContext).forEach(::pushString) }
+      }
+
+  override fun abrirApp(packageName: String) {
+    reactContext.packageManager.getLaunchIntentForPackage(packageName)?.let {
+      reactContext.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+  }
 
   // ---------- Zonas y contexto ----------
 

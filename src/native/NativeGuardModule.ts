@@ -157,6 +157,44 @@ export type FocusNativo = {
   interrupciones: number;
 };
 
+export type RetoNativo = {
+  retoId: string;
+  /** SELECCION | ESCRITURA | VOZ */
+  modalidad: string;
+  /** Significado en español: el usuario responde con el término en inglés. */
+  significado: string;
+  /** Ejemplo con el término oculto (____); '' si no hay. */
+  ejemplo: string;
+  /** Solo SELECCION: cuatro opciones. */
+  opciones: string[];
+  /** App que se quiere abrir; '' = práctica (no crea concesión). */
+  paquete: string;
+  /** 1 o 2: el segundo intento llega con pista. */
+  intento: number;
+  pista: string;
+};
+
+export type ResultadoRetoNativo = {
+  aprobado: boolean;
+  /** Tras el segundo fallo; '' si no aplica. */
+  correcta: string;
+  /** Tras el primer fallo; '' si no aplica. */
+  pista: string;
+  /** Tras el segundo fallo: reto nuevo en SELECCION. */
+  siguiente: RetoNativo | null;
+  /** Epoch ms; -1 si no se creó concesión. */
+  concesionHastaMs: number;
+  /** Se pidió una app y no hubo concesión: ReasonCode del Gatekeeper; '' si no aplica. */
+  sinConcesion: string;
+};
+
+export type ProgresoRetosNativo = {
+  /** Términos por caja Leitner (índice 0 = caja 1). */
+  porCaja: number[];
+  total: number;
+  aciertosHoy: number;
+};
+
 export type SpikeLogEntry = {
   at: number;
   type: string;
@@ -205,6 +243,23 @@ export interface Spec extends TurboModule {
 
   /** CU-05: VERIFICADA | PENDIENTE_VALIDACION_TECNICA | SIN_SENAL. alternativaTecnica '' = validar ahora. */
   completarTareaUbicacion(tareaId: string, alternativaTecnica: string): Promise<string>;
+  // Foto en vivo (RF-07): Kotlin abre la cámara y mide la luz; JS nunca envía la medición.
+  /** COMPLETADO | BAJA_LUZ. Rechaza con E_CANCELADO si el usuario cierra la cámara. */
+  validarPasoConFoto(pasoId: string): Promise<string>;
+  /** VERIFICADA | PENDIENTE_VALIDACION_TECNICA | BAJA_LUZ. alternativaTecnica '' = abrir la cámara. */
+  completarTareaFoto(tareaId: string, alternativaTecnica: string): Promise<string>;
+  // Retos de inglés (CU-08, RN-10)
+  /** packageName '' = práctica; modalidad '' = la preferida del término. */
+  solicitarReto(packageName: string, modalidad: string): Promise<RetoNativo>;
+  /** En VOZ, respuesta = alternativas de la transcripción separadas por '\n'. */
+  responderReto(retoId: string, respuesta: string, modalidad: string): Promise<ResultadoRetoNativo>;
+  getProgresoRetos(): Promise<ProgresoRetosNativo>;
+  /** Hay reconocimiento de voz en inglés sin conexión. */
+  getVozDisponible(): Promise<boolean>;
+  /** Escucha una respuesta en inglés (requiere RECORD_AUDIO). */
+  escucharIngles(): Promise<string[]>;
+  /** Abre la app recién desbloqueada. */
+  abrirApp(packageName: string): void;
 
   // Zonas y contexto (RF-03, CU-05)
   listarZonas(): Promise<ZonaNativa[]>;

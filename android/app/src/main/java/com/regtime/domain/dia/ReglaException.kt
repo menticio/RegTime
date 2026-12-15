@@ -8,6 +8,7 @@ class ReglaException(val code: String, message: String) : Exception(message) {
     const val NO_ENCONTRADO = "E_NO_ENCONTRADO"
     const val ESTADO_INVALIDO = "E_ESTADO_INVALIDO"
     const val PERMISO = "E_PERMISO"
+    const val CANCELADO = "E_CANCELADO"
 
     fun validacion(msg: String) = ReglaException(VALIDACION, msg)
 

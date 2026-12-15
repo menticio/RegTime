@@ -21,6 +21,9 @@ import com.regtime.domain.dia.PasoNuevo
 import com.regtime.domain.dia.ReglaException
 import com.regtime.domain.dia.TareaNueva
 import com.regtime.domain.focus.FocusVista
+import com.regtime.domain.retos.ProgresoRetos
+import com.regtime.domain.retos.ResultadoReto
+import com.regtime.domain.retos.RetoVista
 import java.time.LocalTime
 import java.time.format.DateTimeParseException
 
@@ -205,4 +208,33 @@ internal object Mappers {
               m.getArray("appsPermitidas")?.let { a -> (0 until a.size()).mapNotNull { a.getString(it) } } ?: emptyList(),
           zonaRequeridaId = if (m.hasKey("zonaRequeridaId")) m.getString("zonaRequeridaId")?.takeIf { it.isNotBlank() } else null,
       )
+
+  fun reto(v: RetoVista): WritableMap =
+      Arguments.createMap().apply {
+        putString("retoId", v.retoId)
+        putString("modalidad", v.modalidad.name)
+        putString("significado", v.significado)
+        putString("ejemplo", v.ejemplo.orEmpty())
+        putArray("opciones", Arguments.createArray().apply { v.opciones.forEach(::pushString) })
+        putString("paquete", v.paquete.orEmpty())
+        putInt("intento", v.intento)
+        putString("pista", v.pista.orEmpty())
+      }
+
+  fun resultadoReto(r: ResultadoReto): WritableMap =
+      Arguments.createMap().apply {
+        putBoolean("aprobado", r.aprobado)
+        putString("correcta", r.correcta.orEmpty())
+        putString("pista", r.pista.orEmpty())
+        if (r.siguiente != null) putMap("siguiente", reto(r.siguiente)) else putNull("siguiente")
+        putDouble("concesionHastaMs", (r.concesionHastaMs ?: -1L).toDouble())
+        putString("sinConcesion", r.sinConcesion.orEmpty())
+      }
+
+  fun progresoRetos(p: ProgresoRetos): WritableMap =
+      Arguments.createMap().apply {
+        putArray("porCaja", Arguments.createArray().apply { p.porCaja.forEach(::pushInt) })
+        putInt("total", p.total)
+        putInt("aciertosHoy", p.aciertosHoy)
+      }
 }
