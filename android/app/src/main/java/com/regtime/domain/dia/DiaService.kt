@@ -21,6 +21,9 @@ import com.regtime.data.db.entities.TipoValidacion
 import com.regtime.data.db.entities.TipoValidacionPaso
 import com.regtime.data.repo.DaySnapshotRepository
 import com.regtime.data.repo.PerfilResolver
+import com.regtime.domain.foto.EvaluadorLuz
+import com.regtime.domain.foto.MedicionLuz
+import com.regtime.domain.foto.ResultadoFoto
 import com.regtime.domain.gatekeeper.CategoriaApp
 import com.regtime.domain.gatekeeper.Contexto
 import com.regtime.domain.gatekeeper.DaySnapshot
@@ -82,7 +85,7 @@ class DiaService(private val db: AppDatabase, private val repo: DaySnapshotRepos
 
   companion object {
     /** Métodos de validación de tareas implementados hasta ahora; el resto llega en fases posteriores. */
-    val TIPOS_TAREA_DISPONIBLES = setOf(TipoValidacion.CONFIRMACION, TipoValidacion.FOCUS_TIMER, TipoValidacion.UBICACION)
+    val TIPOS_TAREA_DISPONIBLES = setOf(TipoValidacion.CONFIRMACION, TipoValidacion.FOCUS_TIMER, TipoValidacion.UBICACION, TipoValidacion.FOTO)
 
     /** RN-08: tareas que se pueden posponer por día lógico. */
     const val CUPO_POSPOSICION = 1
@@ -219,9 +222,6 @@ class DiaService(private val db: AppDatabase, private val repo: DaySnapshotRepos
       if (it.tipoValidacion == TipoValidacionPaso.TEMPORIZADOR && (it.segundosMinimos ?: 0) <= 0) {
         throw ReglaException.validacion("El paso «${it.nombre}» necesita una duración")
       }
-      if (it.tipoValidacion == TipoValidacionPaso.FOTO) {
-        throw ReglaException.regla("La validación por foto llega en la Fase 4")
-      }
     }
     val dia = repo.resolverDia()
     val ahora = dia.ahora.wallMs
@@ -268,7 +268,13 @@ class DiaService(private val db: AppDatabase, private val repo: DaySnapshotRepos
     if (registro?.estado == EstadoPaso.COMPLETADO) return EstadoPaso.COMPLETADO
     if (alternativaTecnica != null) {
       if (alternativaTecnica.isBlank()) throw ReglaException.validacion("Indica qué alternativa completaste")
-      guardarRegistro(dia.fecha, dia.ahora, paso, registro, EstadoPaso.PENDIENTE_VALIDACION_TECNICA, "ALTERNATIVA", null, alternativaTecnica)
+      // RN-06: en FOTO la alternativa exige una foto fallida por poca luz (CU-03 FA-01).
+      if (paso.tipoValidacion == TipoValidacionPaso.FOTO &&
+          registro?.evidenciaJson?.let(::JSONObject)?.has(TareaEvidencia.CLAVE_FALLO) != true) {
+        throw ReglaException.regla("La alternativa solo está disponible tras una foto con poca luz")
+      }
+      guardarRegistro(
+          dia.fecha, dia.ahora, paso, registro, EstadoPaso.PENDIENTE_VALIDACION_TECNICA, "ALTERNATIVA", registro?.evidenciaJson, alternativaTecnica)
       return EstadoPaso.PENDIENTE_VALIDACION_TECNICA
     }
     when (paso.tipoValidacion) {
@@ -283,10 +289,30 @@ class DiaService(private val db: AppDatabase, private val repo: DaySnapshotRepos
         }
       }
       TipoValidacionPaso.CONFIRMACION -> Unit
-      TipoValidacionPaso.FOTO -> throw ReglaException.regla("La validación por foto llega en la Fase 4")
+      TipoValidacionPaso.FOTO -> throw ReglaException.regla("Este paso se valida con una foto")
     }
     guardarRegistro(dia.fecha, dia.ahora, paso, registro, EstadoPaso.COMPLETADO, paso.tipoValidacion.name, registro?.evidenciaJson)
     return EstadoPaso.COMPLETADO
+  }
+
+  /**
+   * CU-03 con FOTO: la medición la toma la cámara nativa. Con poca luz el paso sigue pendiente y
+   * queda registrado el fallo técnico, que habilita la alternativa (FA-01). Un paso en validación
+   * técnica puede completarse después con una foto válida.
+   */
+  suspend fun completarPasoConFoto(pasoId: String, medicion: MedicionLuz): ResultadoFoto {
+    val (dia, paso, registro) = pasoYRegistro(pasoId)
+    if (paso.tipoValidacion != TipoValidacionPaso.FOTO) throw ReglaException.regla("Este paso no se valida con foto")
+    if (registro?.estado == EstadoPaso.COMPLETADO) return ResultadoFoto.COMPLETADO
+    val evidencia = (registro?.evidenciaJson?.let(::JSONObject) ?: JSONObject()).put("luminancia", medicion.luminanciaMedia)
+    if (!EvaluadorLuz.suficiente(medicion)) {
+      evidencia.put(TareaEvidencia.CLAVE_FALLO, dia.ahora.wallMs)
+      guardarRegistro(
+          dia.fecha, dia.ahora, paso, registro, registro?.estado ?: EstadoPaso.PENDIENTE, "FOTO", evidencia.toString(), registro?.motivoAlternativa)
+      return ResultadoFoto.BAJA_LUZ
+    }
+    guardarRegistro(dia.fecha, dia.ahora, paso, registro, EstadoPaso.COMPLETADO, "FOTO", evidencia.toString())
+    return ResultadoFoto.COMPLETADO
   }
 
   private suspend fun pasoYRegistro(pasoId: String): Triple<com.regtime.data.repo.DiaResuelto, PasoRutinaEntity, RegistroRutinaEntity?> {
@@ -316,7 +342,12 @@ class DiaService(private val db: AppDatabase, private val repo: DaySnapshotRepos
             metodoUsado = metodo,
             motivoAlternativa = motivoAlternativa,
             evidenciaJson = evidencia,
-            completadoEn = if (estado == EstadoPaso.PENDIENTE) null else ahora.wallMs,
+            completadoEn =
+                when {
+                  estado == EstadoPaso.PENDIENTE -> null
+                  previo?.estado == estado -> previo.completadoEn ?: ahora.wallMs
+                  else -> ahora.wallMs
+                },
             sync = previo?.sync?.touch(ahora.wallMs) ?: SyncMeta.new(ahora.wallMs),
         )
     db.rutina().upsertRegistro(registro)
