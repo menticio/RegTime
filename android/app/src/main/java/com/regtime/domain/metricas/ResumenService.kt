@@ -53,7 +53,7 @@ class ResumenService(
         tareasTotales = tareas.size,
         minutosFoco = (db.resumenes().segundosFocoCompletados(fecha) / 60).toInt(),
         retosAprobados = db.resumenes().retosAprobados(desde, hasta),
-        strikes = 0,
+        strikes = db.resumenes().strikes(fecha),
         manipulaciones = db.resumenes().eventos(fecha, TipoEvento.MANIPULACION),
         minutosEntretenimiento = if (ocio.isEmpty()) 0 else uso?.minutosEnPrimerPlano(ocio, desde, hasta),
         cerradoEn = ahoraMs,

@@ -54,6 +54,8 @@ data class EstadoDia(
     val fechaCheckinObjetivo: LocalDate,
     val concesionHastaMs: Long?,
     val contexto: Contexto,
+    /** Fila 1: enfriamiento o bloqueo del día por strikes vigente (epoch ms). */
+    val enfriamientoHastaMs: Long? = null,
 )
 
 data class TareaNueva(
@@ -114,6 +116,7 @@ class DiaService(private val db: AppDatabase, private val repo: DaySnapshotRepos
         concesionHastaMs =
             s.concesiones.filter { !it.revocada && it.hasta.isActiveAt(s.ahora) }.maxOfOrNull { it.hasta.wallMs },
         contexto = s.contexto,
+        enfriamientoHastaMs = s.enfriamiento?.takeIf { it.hasta.isActiveAt(s.ahora) }?.hasta?.wallMs,
     )
   }
 
@@ -203,6 +206,18 @@ class DiaService(private val db: AppDatabase, private val repo: DaySnapshotRepos
                   sync = previa?.sync?.touch(ahora.wallMs) ?: SyncMeta.new(ahora.wallMs),
               )
             })
+  }
+
+  /** CU-09: marca una app como de riesgo visual (sin clasificar queda NEUTRA). */
+  suspend fun marcarRiesgoVisual(packageName: String, etiqueta: String, riesgo: Boolean) {
+    if (packageName.isBlank()) throw ReglaException.validacion("Falta la app")
+    val ahora = repo.resolverDia().ahora.wallMs
+    val previa = db.apps().todas().firstOrNull { it.packageName == packageName }
+    db.apps()
+        .upsertAll(
+            listOf(
+                previa?.copy(esRiesgoVisual = riesgo, sync = previa.sync.touch(ahora))
+                    ?: AppClasificadaEntity(packageName, etiqueta, CategoriaApp.NEUTRA, esRiesgoVisual = riesgo, sync = SyncMeta.new(ahora))))
   }
 
   // ---------- Rutina (CU-03) ----------

@@ -16,10 +16,12 @@ import com.regtime.domain.contexto.ContextTracker
 import com.regtime.domain.gatekeeper.Concesion
 import com.regtime.domain.gatekeeper.Contexto
 import com.regtime.domain.gatekeeper.DaySnapshot
+import com.regtime.domain.gatekeeper.Enfriamiento
 import com.regtime.domain.gatekeeper.EstadoPaso
 import com.regtime.domain.gatekeeper.FocusActivo
 import com.regtime.domain.gatekeeper.PasoRutinaHecho
 import com.regtime.domain.gatekeeper.TareaHecho
+import com.regtime.domain.strikes.ReglasStrike
 import java.time.LocalDate
 import java.time.LocalTime
 import org.json.JSONArray
@@ -111,6 +113,12 @@ class DaySnapshotRepository(
           FocusActivo(sesion.id, appsPermitidas(db.tareas().porId(sesion.tareaId)?.appsPermitidasJson))
         }
 
+    // Fila 1 (RN-04): enfriamiento o bloqueo del día por strikes, vigente en pared o monotónico.
+    val enfriamiento =
+        ReglasStrike.bloqueoVigente(db.strikes().delDia(dia.fecha), ahora)?.let {
+          Enfriamiento(checkNotNull(ReglasStrike.bloqueo(it)), it.packageName)
+        }
+
     val contexto =
         contextTracker?.contexto(ahora, dia.fecha, horario.jornadaInicio != null) { ms -> franjaEn(ahora, ms) }
             ?: Contexto.DESCONOCIDO
@@ -129,6 +137,7 @@ class DaySnapshotRepository(
         pasosRutina = pasos,
         tareas = tareas,
         concesiones = concesiones,
+        enfriamiento = enfriamiento,
         focus = focus,
         listaDura = listaDura(),
         categorias = db.apps().todas().associate { it.packageName to it.categoria },
