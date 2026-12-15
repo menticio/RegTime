@@ -65,6 +65,7 @@ export default function OnboardingPermisosScreen() {
             <Estado ok={permisos.notificationsEnabled} texto="Notificaciones permitidas" />
             <Estado ok={permisos.ubicacionPrecisa} texto="Ubicación precisa (red Wi-Fi y tareas de ubicación)" />
             <Estado ok={permisos.ubicacionSegundoPlano} texto="Ubicación todo el tiempo (contexto y geocercas)" />
+            <Estado ok={permisos.estadisticasUso} texto="Estadísticas de uso (minutos de ocio en Métricas)" />
           </Tarjeta>
         )}
         <Boton titulo="1. Info de la app (⋮ → Permitir ajustes restringidos)" variante="secundario" onPress={() => GuardModule.openAppDetailsSettings()} />
@@ -92,6 +93,11 @@ export default function OnboardingPermisosScreen() {
             }
           />
         )}
+        <Boton
+          titulo="7. Acceso a estadísticas de uso (opcional)"
+          variante="secundario"
+          onPress={() => GuardModule.openUsageAccessSettings()}
+        />
       </Seccion>
 
       <Seccion titulo={`Latencia de bloqueo (objetivo < ${LATENCY_TARGET_MS} ms)`}>

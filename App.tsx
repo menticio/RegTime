@@ -3,6 +3,7 @@ import {Linking, Pressable, ScrollView, StatusBar, StyleSheet, Text, View} from 
 import {colores} from './src/components/ui';
 import {parsearEnlace} from './src/navigation/enlaces';
 import CheckInNocturnoScreen from './src/screens/CheckInNocturnoScreen';
+import DashboardImpactoScreen from './src/screens/DashboardImpactoScreen';
 import ClasificarAppsScreen from './src/screens/ClasificarAppsScreen';
 import FocusTimerScreen from './src/screens/FocusTimerScreen';
 import HomeEstadoScreen from './src/screens/HomeEstadoScreen';
@@ -18,6 +19,7 @@ const TABS = [
   {id: 'rutina', texto: 'Rutina'},
   {id: 'checkin', texto: 'Check-in'},
   {id: 'reto', texto: 'Inglés'},
+  {id: 'metricas', texto: 'Métricas'},
   {id: 'apps', texto: 'Apps'},
   {id: 'zonas', texto: 'Zonas'},
   {id: 'perfil', texto: 'Perfil'},
@@ -56,6 +58,7 @@ export default function App() {
         {tab === 'rutina' && <RutinaMatutinaScreen />}
         {tab === 'checkin' && <CheckInNocturnoScreen />}
         {tab === 'reto' && <RetoInglesScreen key={paqueteReto} paquete={paqueteReto} />}
+        {tab === 'metricas' && <DashboardImpactoScreen />}
         {tab === 'apps' && <ClasificarAppsScreen />}
         {tab === 'zonas' && <ZonasScreen />}
         {tab === 'perfil' && <PerfilScreen />}
@@ -89,7 +92,7 @@ const s = StyleSheet.create({
   raiz: {flex: 1, backgroundColor: colores.fondo, paddingTop: 32},
   pantalla: {flex: 1},
   barra: {borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colores.borde, paddingBottom: 16},
-  // 9 pestañas no caben a lo ancho en un teléfono: la barra se desplaza.
+  // Las pestañas no caben a lo ancho en un teléfono: la barra se desplaza.
   tab: {alignItems: 'center', paddingVertical: 12, paddingHorizontal: 12},
   tabTexto: {color: colores.suave, fontSize: 12},
   tabActivo: {color: colores.acento, fontWeight: '700'},
