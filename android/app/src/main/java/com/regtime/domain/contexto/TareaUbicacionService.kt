@@ -1,12 +1,12 @@
 package com.regtime.domain.contexto
 
-import androidx.room.withTransaction
 import com.regtime.data.db.AppDatabase
 import com.regtime.data.db.entities.TareaEntity
 import com.regtime.data.db.entities.TipoEvento
 import com.regtime.data.db.entities.TipoValidacion
 import com.regtime.data.repo.DaySnapshotRepository
 import com.regtime.domain.dia.ReglaException
+import com.regtime.domain.dia.TareaEvidencia
 import com.regtime.domain.gatekeeper.EstadoTarea
 import org.json.JSONObject
 
@@ -30,7 +30,6 @@ class TareaUbicacionService(
 ) {
   companion object {
     const val TIMEOUT_MS = 15_000L
-    private const val CLAVE_FALLO = "falloTecnicoEn"
   }
 
   /**
@@ -42,14 +41,10 @@ class TareaUbicacionService(
     val dia = repo.resolverDia()
     val tarea = tareaDeHoy(tareaId, dia.fecha.toString())
     if (tarea.estado == EstadoTarea.VERIFICADA) return ResultadoTareaUbicacion.VERIFICADA
-    val evidencia = tarea.evidenciaJson?.let(::JSONObject) ?: JSONObject()
+    val evidencia = TareaEvidencia.evidencia(tarea)
 
     if (alternativaTecnica != null) {
-      if (alternativaTecnica.isBlank()) throw ReglaException.validacion("Indica qué alternativa completaste")
-      if (!evidencia.has(CLAVE_FALLO)) {
-        throw ReglaException.regla("La alternativa solo está disponible tras un fallo de señal")
-      }
-      guardar(tarea, EstadoTarea.PENDIENTE_VALIDACION_TECNICA, evidencia.put("alternativa", alternativaTecnica.trim()), dia.ahora.wallMs, alternativaTecnica.trim())
+      TareaEvidencia.alternativa(db, repo, tarea, alternativaTecnica, dia.ahora.wallMs, "un fallo de señal")
       return ResultadoTareaUbicacion.PENDIENTE_VALIDACION_TECNICA
     }
 
@@ -79,7 +74,7 @@ class TareaUbicacionService(
         ResultadoTareaUbicacion.VERIFICADA
       }
       ResultadoUbicacion.SIN_SENAL -> {
-        guardar(tarea, tarea.estado, evidencia.put(CLAVE_FALLO, ahora.wallMs), ahora.wallMs)
+        guardar(tarea, tarea.estado, evidencia.put(TareaEvidencia.CLAVE_FALLO, ahora.wallMs), ahora.wallMs)
         ResultadoTareaUbicacion.SIN_SENAL
       }
       ResultadoUbicacion.SIMULADA -> {
@@ -92,29 +87,11 @@ class TareaUbicacionService(
     }
   }
 
-  private suspend fun tareaDeHoy(tareaId: String, fecha: String): TareaEntity {
-    val tarea = db.tareas().porId(tareaId)?.takeIf { it.sync.deletedAt == null }
-        ?: throw ReglaException(ReglaException.NO_ENCONTRADO, "Tarea no encontrada")
-    if (tarea.fechaLogica.toString() != fecha) throw ReglaException.regla("Solo se pueden completar tareas de hoy")
-    if (tarea.tipoValidacion != TipoValidacion.UBICACION) throw ReglaException.regla("Esta tarea se valida con ${tarea.tipoValidacion}")
-    return tarea
-  }
-
-  private suspend fun guardar(t: TareaEntity, estado: EstadoTarea, evidencia: JSONObject, ahoraMs: Long, motivo: String? = null) {
-    val verificada = estado == EstadoTarea.VERIFICADA
-    val nueva =
-        t.copy(
-            estado = estado,
-            evidenciaJson = evidencia.toString(),
-            completadaEn = if (verificada || estado == EstadoTarea.PENDIENTE_VALIDACION_TECNICA) ahoraMs else t.completadaEn,
-            esTardia = t.esTardia || (verificada && t.horaLimite != null && ahoraMs > t.horaLimite),
-            sync = t.sync.touch(ahoraMs))
-    db.withTransaction {
-      db.tareas().upsert(nueva)
-      if (t.estado != estado) {
-        val dia = repo.resolverDia()
-        repo.auditar(dia.ahora, t.fechaLogica, TipoEvento.TAREA, "tareas_diarias", t.id, t.estado.name, estado.name, motivo)
+  private suspend fun tareaDeHoy(tareaId: String, fecha: String): TareaEntity =
+      TareaEvidencia.deHoy(db, tareaId, fecha).also {
+        if (it.tipoValidacion != TipoValidacion.UBICACION) throw ReglaException.regla("Esta tarea se valida con ${it.tipoValidacion}")
       }
-    }
-  }
+
+  private suspend fun guardar(t: TareaEntity, estado: EstadoTarea, evidencia: JSONObject, ahoraMs: Long) =
+      TareaEvidencia.guardar(db, repo, t, estado, evidencia, ahoraMs)
 }

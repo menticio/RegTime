@@ -1,11 +1,7 @@
 package com.regtime.domain.access
 
-import com.regtime.core.id.Uuid7
-import com.regtime.core.time.Deadline
 import com.regtime.data.db.AppDatabase
-import com.regtime.data.db.entities.ConcesionEntity
 import com.regtime.data.db.entities.OrigenConcesion
-import com.regtime.data.db.entities.SyncMeta
 import com.regtime.data.db.entities.TipoEvento
 import com.regtime.data.repo.DaySnapshotRepository
 import com.regtime.domain.focus.FocusSessionManager
@@ -45,22 +41,7 @@ class AccessPolicy(
     when (decision.accion) {
       Accion.PERMITIR_CON_CONCESION_DIRECTA -> {
         val dia = repo.resolverDia(ahora)
-        val hasta = Deadline.after(ahora, dia.perfil.duracionConcesionMin * 60_000L)
-        val id = Uuid7.generate(ahora.wallMs)
-        db.concesiones()
-            .insertar(
-                ConcesionEntity(
-                    id = id,
-                    fechaLogica = snapshot.fechaLogica,
-                    packageName = null,
-                    desde = ahora.wallMs,
-                    hasta = hasta.wallMs,
-                    hastaElapsed = hasta.elapsedMs,
-                    bootCount = hasta.bootCount,
-                    origen = OrigenConcesion.DIRECTA,
-                    sync = SyncMeta.new(ahora.wallMs),
-                ))
-        repo.auditar(ahora, snapshot.fechaLogica, TipoEvento.CONCESION, "concesiones_ocio", id, aEstado = "DIRECTA", motivo = packageName)
+        Concesiones.crear(db, repo, ahora, snapshot.fechaLogica, dia.perfil.duracionConcesionMin, OrigenConcesion.DIRECTA, packageName)
       }
       Accion.BLOQUEAR, Accion.PAUSAR_FOCUS_Y_BLOQUEAR, Accion.PEDIR_RETO ->
           repo.auditar(
