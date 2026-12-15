@@ -11,6 +11,7 @@ import com.regtime.domain.gatekeeper.Accion
 import com.regtime.platform.block.BlockActivity
 import com.regtime.platform.diagnostics.SpikeStore
 import com.regtime.platform.focus.FocusForegroundService
+import com.regtime.platform.visual.VisualGuard
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -27,6 +28,7 @@ import kotlinx.coroutines.withContext
  *
  * Además de cada cambio de app, la app en primer plano se reevalúa cada minuto: así una ventana que
  * se cierra, una obligación que vence o el check-in requerido bloquean aunque no se cambie de app.
+ * En las apps de riesgo visual, VisualGuard escanea la pantalla y registra strikes (Fase 6).
  */
 class GuardAccessibilityService : AccessibilityService() {
 
@@ -40,11 +42,14 @@ class GuardAccessibilityService : AccessibilityService() {
   private var paqueteActual: String? = null
   private var evaluacion: Job? = null
   private var reevaluacion: Job? = null
+  private var visual: VisualGuard? = null
 
   override fun onServiceConnected() {
     super.onServiceConnected()
     val graph = AppGraph.get(this)
     policy = graph.accessPolicy
+    visual?.cerrar()
+    visual = VisualGuard(this, scope, graph.clasificadorVisual, graph.ajustesVisuales, ::alDetectarContenido)
     scope.launch(Dispatchers.IO) { graph.snapshots.asegurarPerfilPorDefecto() }
     SpikeStore.setServiceConnected(this, true)
     SpikeStore.append(this, SpikeStore.TYPE_SERVICE_CONNECTED)
@@ -66,6 +71,7 @@ class GuardAccessibilityService : AccessibilityService() {
     // Solo se evalúa cuando cambia la app en primer plano (no por cada diálogo de la misma app).
     if (pkg == paqueteActual) return
     paqueteActual = pkg
+    visual?.detener()
     if (pkg == packageName) {
       // La propia app está en la lista dura: no se evalúa, pero reanuda una sesión pausada por app.
       scope.launch(Dispatchers.IO) { runCatching { AppGraph.get(this@GuardAccessibilityService).focus.alVolverAPermitida() } }
@@ -91,17 +97,40 @@ class GuardAccessibilityService : AccessibilityService() {
           if (paqueteActual != pkg) return@launch
           when (decision.accion) {
             Accion.BLOQUEAR, Accion.PAUSAR_FOCUS_Y_BLOQUEAR, Accion.PEDIR_RETO -> {
+              visual?.detener()
               if (decision.accion == Accion.PAUSAR_FOCUS_Y_BLOQUEAR) {
                 FocusForegroundService.sincronizar(this@GuardAccessibilityService)
               }
               performGlobalAction(GLOBAL_ACTION_HOME)
               startActivity(
                   BlockActivity.intent(
-                      this@GuardAccessibilityService, pkg, eventUptime, decision.motivos, decision.tareasPendientes.size))
+                      this@GuardAccessibilityService,
+                      pkg,
+                      eventUptime,
+                      decision.motivos,
+                      decision.tareasPendientes.size,
+                      decision.bloqueadoHastaMs ?: -1L))
             }
-            Accion.PERMITIR, Accion.PERMITIR_CON_CONCESION_DIRECTA -> Unit
+            Accion.PERMITIR, Accion.PERMITIR_CON_CONCESION_DIRECTA -> {
+              // CU-09: solo se escanean las apps marcadas como de riesgo visual.
+              val riesgo = withContext(Dispatchers.IO) { runCatching { AppGraph.get(this@GuardAccessibilityService).db.apps().riesgoVisual() }.getOrDefault(emptyList()) }
+              if (paqueteActual == pkg && pkg in riesgo) visual?.vigilar(pkg) else visual?.detener()
+            }
           }
         }
+  }
+
+  /** CU-09 paso 2: expulsar primero (HOME ≤ 1 s), luego registrar el strike y avisar. */
+  private suspend fun alDetectarContenido(pkg: String, puntuacion: Float) {
+    performGlobalAction(GLOBAL_ACTION_HOME)
+    val strike =
+        try {
+          withContext(Dispatchers.IO) { AppGraph.get(this@GuardAccessibilityService).strikes.registrar(pkg, puntuacion.toDouble()) }
+        } catch (e: Exception) {
+          Log.e(TAG, "No se pudo registrar el strike", e)
+          return
+        }
+    startActivity(BlockActivity.strike(this, pkg, strike))
   }
 
   override fun onInterrupt() {
@@ -115,6 +144,7 @@ class GuardAccessibilityService : AccessibilityService() {
   }
 
   override fun onDestroy() {
+    visual?.cerrar()
     scope.cancel()
     SpikeStore.setServiceConnected(this, false)
     SpikeStore.append(this, SpikeStore.TYPE_SERVICE_DESTROYED)

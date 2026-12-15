@@ -16,6 +16,7 @@ import com.regtime.domain.metricas.ResumenService
 import com.regtime.domain.recordatorio.RecordatorioService
 import com.regtime.domain.retos.RetoService
 import com.regtime.domain.retos.Semilla
+import com.regtime.domain.strikes.StrikeService
 import com.regtime.platform.contexto.AndroidSensorUbicacion
 import com.regtime.platform.metricas.UsoAppsAndroid
 import com.regtime.platform.monitor.HardAllowlist
@@ -23,6 +24,8 @@ import com.regtime.platform.recordatorio.RecordatorioNotifier
 import com.regtime.platform.retos.VozIngles
 import com.regtime.platform.sync.PrefsAlmacenSesion
 import com.regtime.platform.sync.SupabaseHttp
+import com.regtime.platform.visual.AjustesVisuales
+import com.regtime.platform.visual.ClasificadorVisual
 import com.regtime.platform.time.AndroidClock
 
 /**
@@ -49,6 +52,9 @@ class AppGraph private constructor(private val context: Context) {
           semilla = { context.assets.open(Semilla.RUTA).bufferedReader().use { Semilla.parse(it.readText()) } },
           vozDisponible = { VozIngles.disponible(context) },
       )
+  val strikes = StrikeService(db, snapshots)
+  val clasificadorVisual = ClasificadorVisual(context)
+  val ajustesVisuales = AjustesVisuales(context)
   val resumenes = ResumenService(db, snapshots, UsoAppsAndroid(context))
   val metricas = MetricasService(db, snapshots, resumenes)
   val sync =
