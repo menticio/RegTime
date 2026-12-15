@@ -69,7 +69,7 @@ RegTime/
 
 Fuente de verdad: `src/native/NativeGuardModule.ts`. Los enums viajan como `string` y se tipan en `src/native/types.ts`.
 
-### Implementados (Fases 0–3)
+### Implementados (Fases 0–4)
 
 | Comando | Descripción |
 |---|---|
@@ -81,24 +81,28 @@ Fuente de verdad: `src/native/NativeGuardModule.ts`. Los enums viajan como `stri
 | `clasificarApps(apps)` | Guarda la categoría (RF-02). |
 | `listarPerfiles()` / `guardarPerfil(perfil)` | CRUD de perfiles; valida solapes de días, 23:00, 20–40 min, un solo predeterminado. |
 | `getPasosRutina()` / `guardarPasosRutina(pasos)` | Plantilla de rutina del perfil efectivo con el estado de hoy. |
-| `iniciarPasoRutina(pasoId)` / `completarPasoRutina(pasoId, alternativaTecnica)` | Temporizador medido en Kotlin; alternativa técnica (RN-06). |
+| `iniciarPasoRutina(pasoId)` / `completarPasoRutina(pasoId, alternativaTecnica)` | Temporizador medido en Kotlin; alternativa técnica (RN-06). En un paso `FOTO` la alternativa solo se acepta tras una foto con poca luz. |
+| `validarPasoConFoto(pasoId)` | RF-07 / CU-03: Kotlin abre la cámara (CameraX), mide la luminancia y decide. Devuelve `COMPLETADO` o `BAJA_LUZ` (fallo técnico registrado); rechaza con `E_CANCELADO` si se cierra la cámara y `E_PERMISO` sin permiso de cámara. |
 | `forzarPerfilHoy(perfilId, motivo)` / `getPerfilForzadoHoy()` | Override del perfil para el día lógico actual (RF-01); `perfilId = ''` lo quita. |
-| `registrarCheckin(tareas): fechaObjetivo` | Valida min/max, requerida para ocio, sellado RN-08. Métodos disponibles: `CONFIRMACION`, `FOCUS_TIMER` (1–480 min, lista blanca opcional) y `UBICACION` (zona existente); una tarea crítica exige hora límite. |
+| `registrarCheckin(tareas): fechaObjetivo` | Valida min/max, requerida para ocio, sellado RN-08. Métodos disponibles: `CONFIRMACION`, `FOCUS_TIMER` (1–480 min, lista blanca opcional), `UBICACION` (zona existente) y `FOTO`; una tarea crítica exige hora límite. |
 | `getTareasHoy()` / `confirmarTarea(tareaId, nota)` | Tareas del día lógico (persiste `VENCIDA` al leer); confirmación de `CONFIRMACION` (marca tardía si pasó la hora límite). |
 | `agregarTareaAdHoc(tarea)` / `posponerTarea(tareaId, motivo)` | CU-11 (nunca se eliminan tareas); RN-08: 1 posposición por día, nunca de una tarea requerida para ocio. |
 | `responderRecordatorio(tareaId, respuesta)` | CU-06: `SI` (solo confirma `CONFIRMACION`), `AUN_NO`, `POSPONER`. |
 | `completarTareaUbicacion(tareaId, alternativaTecnica)` | CU-05 / RF-09: Wi-Fi de la zona o GPS dentro del radio; *mock* rechazado y auditado como `MANIPULACION`. Devuelve `VERIFICADA`, `SIN_SENAL` (fallo técnico registrado) o `PENDIENTE_VALIDACION_TECNICA` (alternativa, solo tras un fallo). |
+| `completarTareaFoto(tareaId, alternativaTecnica)` | RF-07: como `validarPasoConFoto` para tareas `FOTO`. Devuelve `VERIFICADA`, `BAJA_LUZ` o `PENDIENTE_VALIDACION_TECNICA` (alternativa, solo tras una foto con poca luz). |
 | `listarZonas()` / `guardarZona(zona)` / `eliminarZona(zonaId)` | RF-03: zonas `CASA`/`EMPRESA` con redes Wi-Fi y/o geocerca (radio 100–5000 m). Guardar o eliminar re-registra las geocercas. |
 | `getContexto()` / `getLecturaActual()` | Contexto vigente y su fuente (`WIFI`, `GEOCERCA`, `NINGUNA`); SSID y ubicación actuales para configurar zonas. |
 | `getFocus()` / `iniciarFocus(tareaId)` / `pausarFocus()` / `reanudarFocus()` / `cancelarFocus()` / `cerrarFocus(nota)` | CU-04. `getFocus` devuelve `sesionId = ''` si no hay sesión viva. Cerrar exige el tiempo mínimo y una nota. |
+| `solicitarReto(packageName, modalidad)` | CU-08: Kotlin elige el término (Leitner) y devuelve el reto sin la respuesta. `packageName = ''` es práctica; `modalidad = ''` usa la preferida del término. Cambiar solo la modalidad conserva el término y el intento (FA-01). |
+| `responderReto(retoId, respuesta, modalidad)` | Kotlin evalúa y, si la app pedía reto en ese momento (regla 12), crea la concesión `RETO` (RN-10). Primer fallo → pista; segundo → respuesta correcta y reto nuevo en `SELECCION` (FA-02). En `VOZ` la respuesta son las alternativas de la transcripción separadas por `\n`. |
+| `getProgresoRetos()` / `getVozDisponible()` / `escucharIngles()` | Términos por caja y aciertos de hoy; reconocimiento de voz en inglés sin conexión (la modalidad `VOZ` se oculta si no existe). |
+| `abrirApp(packageName)` | Abre la app recién desbloqueada. |
 | `getSpikeLog(limit)` / `clearSpikeLog()` | Diagnóstico de la Fase 0 (latencia y ciclo de vida del servicio). |
 
 ### Planificados
 
 | Comando | Fase |
 |---|---|
-| `completarTarea(tareaId, evidencia)` (FOTO) | 4 |
-| `solicitarReto(packageName \| null)` / `responderReto(retoId, respuesta, modalidad)` | 4 |
 | `getMetricas(rango)` / `getEstadoSync()` / `forzarSync()` | 5 |
 | `reportarFalsoPositivo(strikeId)` | 6 |
 
@@ -139,6 +143,16 @@ Aún no implementados: hasta la Fase 2 la UI consulta el estado al montar y al v
 
 ### Fase 4 — Retos de inglés (1–2 semanas)
 Banco semilla en assets, Leitner, modalidades `SELECCION` → `ESCRITURA` → `VOZ` (solo si hay reconocimiento offline), concesiones (reglas 11–12). Foto de rutina con CameraX + luminancia.
+
+**Notas de implementación (Fase 4):**
+- **Banco semilla:** `assets/retos/semilla.json` (369 términos de trabajo y tecnología con significado en español y un ejemplo). Se fusiona por término al arrancar la app: una actualización agrega términos sin tocar el progreso. El nivel del usuario aún no filtra (todos son B1).
+- **Reto:** se muestra el significado en español y el ejemplo con el término oculto (`____`); se responde con el término en inglés. El reto en curso vive en memoria: si el proceso muere se pide otro.
+- **Evaluación (Kotlin):** minúsculas, sin tildes ni apóstrofos, guiones como espacio. `ESCRITURA` admite Levenshtein ≤ 1 solo en términos de 4 letras o más (con 1 error, `bug` aceptaría `bag`). `SELECCION` exige la opción exacta. `VOZ` acepta cualquier alternativa de la transcripción que coincida o que contenga el término como palabras completas.
+- **Leitner (5 cajas):** intervalos de 10 min, 1, 3, 7 y 14 días. Acierto al primer intento → sube de caja; acierto tras la pista → se queda; primer fallo → queda vencido para repasar pronto; segundo fallo → caja 1. Orden de selección: vencidos (caja más baja y más atrasados), nuevos al azar, luego el más próximo; nunca repite el término recién mostrado.
+- **Concesión (RN-10):** solo si, al acertar, el Gatekeeper pediría reto para esa app (regla 12). Cubre toda la categoría de ocio (`package_name` NULL) durante `duracion_concesion_min`. No se recorta al fin de la ventana: la fila 7 bloquea al salir de ella y revoca la concesión. Si no se crea, la respuesta dice por qué (`sinConcesion`).
+- **Flujo:** `BlockActivity` con solo `RETO_REQUERIDO` muestra «Resolver reto», que abre `regtime://reto?app=<package>` en la pestaña Inglés; al acertar se ofrece abrir la app. La pestaña Inglés sin enlace es práctica (no crea concesión). El reto se activa por perfil («Pedir reto»); los perfiles existentes siguen con «Abrir directo» hasta que se cambie.
+- **Voz:** `SpeechRecognizer` en el dispositivo con `EXTRA_PREFER_OFFLINE`. Android 13+: solo si el paquete de inglés está instalado. Android 12: si hay reconocedor local (si falta el idioma, falla y se sugiere otra modalidad). Android 11: `VOZ` oculta. El audio no se guarda.
+- **Foto (RF-07):** `FotoActivity` (CameraX: vista previa + análisis). Al pulsar «Tomar foto» se promedia la luma (plano Y) de 5 fotogramas; umbral 50/255. Solo la medición sale de la actividad: la imagen no se escribe a disco ni pasa por JS (RNF-03). La evidencia guarda la luminancia, nunca la imagen. Con poca luz se registra el fallo técnico, que habilita la alternativa (RN-06); un paso o tarea en validación técnica se completa después con una foto válida. La hora de reintento configurable de CU-03 FA-01 (ej. 06:30) no se implementó: se puede reintentar en cualquier momento.
 
 ### Fase 5 — Sync y Dashboard (1–2 semanas)
 `SyncWorker`, Supabase Auth + RLS, `supabase/migrations/`, cierre de `resumen_jornada`, `DashboardImpactoScreen` desde Room.
