@@ -27,6 +27,8 @@ export type EstadoDiaNativo = {
   concesionHastaMs: number;
   /** CASA | EMPRESA | TRANSITO | DESCONOCIDO */
   contexto: string;
+  /** Enfriamiento o bloqueo del día por strikes (fila 1); -1 si no hay. */
+  enfriamientoHastaMs: number;
 };
 
 export type Permisos = {
@@ -49,6 +51,8 @@ export type AppInstalada = {
   label: string;
   /** '' si no está clasificada. */
   categoria: string;
+  /** Se escanea con la protección visual (CU-09). */
+  esRiesgoVisual: boolean;
 };
 
 export type AppClasificacion = {
@@ -242,6 +246,37 @@ export type EstadoSyncNativo = {
   ultimoError: string;
 };
 
+export type StrikeNativo = {
+  id: string;
+  ciclo: number;
+  /** 1–3 */
+  numero: number;
+  packageName: string;
+  puntuacion: number;
+  ocurridoEn: number;
+  /** '' = advertencia | ENFRIAMIENTO | EXTENDIDO_DIA */
+  alcance: string;
+  /** Epoch ms; -1 si es advertencia. */
+  bloqueadoHasta: number;
+  falsoPositivo: boolean;
+};
+
+export type ProteccionVisualNativo = {
+  /** Hay modelo en assets/modelos (sin él no se escanea). */
+  modeloInstalado: boolean;
+  /** Servicio de accesibilidad conectado (takeScreenshot). */
+  capturaDisponible: boolean;
+  umbral: number;
+  appsRiesgo: number;
+  capturas: number;
+  fallidas: number;
+  sinCambio: number;
+  inferencias: number;
+  msInferenciaPromedio: number;
+  enAhorro: number;
+  strikesHoy: StrikeNativo[];
+};
+
 export type SpikeLogEntry = {
   at: number;
   type: string;
@@ -264,6 +299,8 @@ export interface Spec extends TurboModule {
   // Apps (RF-02)
   listarAppsInstaladas(): Promise<AppInstalada[]>;
   clasificarApps(apps: AppClasificacion[]): Promise<void>;
+  /** CU-09: incluye o excluye la app del escaneo visual. */
+  marcarRiesgoVisual(packageName: string, label: string, riesgo: boolean): Promise<void>;
 
   // Perfiles (CU-01)
   listarPerfiles(): Promise<PerfilNativo[]>;
@@ -334,6 +371,12 @@ export interface Spec extends TurboModule {
   forzarSync(): Promise<EstadoSyncNativo>;
   iniciarSesionNube(email: string, password: string): Promise<EstadoSyncNativo>;
   cerrarSesionNube(): Promise<void>;
+  // Protección visual y strikes (CU-09, RN-04)
+  getProteccionVisual(): Promise<ProteccionVisualNativo>;
+  /** Umbral del modelo (0,5–0,99). */
+  setUmbralVisual(umbral: number): void;
+  /** FA-02: marca el strike para ajustar el umbral; no lo revierte. */
+  reportarFalsoPositivo(strikeId: string): Promise<void>;
   // Diagnóstico (Fase 0)
   getSpikeLog(limit: number): Promise<SpikeLogEntry[]>;
   clearSpikeLog(): void;

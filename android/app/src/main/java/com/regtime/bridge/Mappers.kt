@@ -7,6 +7,7 @@ import com.regtime.data.db.entities.CategoriaTarea
 import com.regtime.data.db.entities.PerfilEntity
 import com.regtime.data.db.entities.ResumenJornadaEntity
 import com.regtime.data.db.entities.RigorFocus
+import com.regtime.data.db.entities.StrikeEntity
 import com.regtime.data.db.entities.SyncMeta
 import com.regtime.data.db.entities.TareaEntity
 import com.regtime.data.db.entities.TipoValidacion
@@ -64,6 +65,7 @@ internal object Mappers {
         putString("fechaCheckinObjetivo", e.fechaCheckinObjetivo.toString())
         putDouble("concesionHastaMs", (e.concesionHastaMs ?: -1L).toDouble())
         putString("contexto", e.contexto.name)
+        putDouble("enfriamientoHastaMs", (e.enfriamientoHastaMs ?: -1L).toDouble())
       }
 
   fun perfil(p: PerfilEntity): WritableMap =
@@ -281,5 +283,18 @@ internal object Mappers {
         putInt("pendientes", e.pendientes)
         putDouble("ultimoExitoMs", (e.ultimoExitoMs ?: -1L).toDouble())
         putString("ultimoError", e.ultimoError.orEmpty())
+      }
+
+  fun strike(s: StrikeEntity): WritableMap =
+      Arguments.createMap().apply {
+        putString("id", s.id)
+        putInt("ciclo", s.ciclo)
+        putInt("numero", s.numero)
+        putString("packageName", s.packageName)
+        putDouble("puntuacion", s.puntuacion)
+        putDouble("ocurridoEn", s.ocurridoEn.toDouble())
+        putString("alcance", s.alcance?.name.orEmpty())
+        putDouble("bloqueadoHasta", (s.bloqueadoHasta ?: -1L).toDouble())
+        putBoolean("falsoPositivo", s.falsoPositivo)
       }
 }

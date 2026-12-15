@@ -113,7 +113,7 @@ class GuardModule(private val reactContext: ReactApplicationContext) :
   override fun listarAppsInstaladas(promise: Promise) =
       run(promise) {
         val pm = reactContext.packageManager
-        val categorias = graph.dia.appsClasificadas().associate { it.packageName to it.categoria.name }
+        val clasificadas = graph.dia.appsClasificadas().associateBy { it.packageName }
         val dura = graph.listaDura.get()
         val arr = Arguments.createArray()
         pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
@@ -125,7 +125,8 @@ class GuardModule(private val reactContext: ReactApplicationContext) :
               arr.pushMap(Arguments.createMap().apply {
                 putString("packageName", pkg)
                 putString("label", label)
-                putString("categoria", categorias[pkg] ?: "")
+                putString("categoria", clasificadas[pkg]?.categoria?.name ?: "")
+                putBoolean("esRiesgoVisual", clasificadas[pkg]?.esRiesgoVisual == true)
               })
             }
         arr
@@ -144,6 +145,37 @@ class GuardModule(private val reactContext: ReactApplicationContext) :
         graph.dia.clasificarApps(lista)
         null
       }
+
+  override fun marcarRiesgoVisual(packageName: String, label: String, riesgo: Boolean, promise: Promise) =
+      run(promise) { graph.dia.marcarRiesgoVisual(packageName, label, riesgo) }
+
+  // ---------- Protección visual y strikes (CU-09) ----------
+
+  override fun getProteccionVisual(promise: Promise) =
+      run(promise) {
+        val e = graph.ajustesVisuales.estadisticas()
+        val ctx = reactContext.applicationContext
+        Arguments.createMap().apply {
+          putBoolean("modeloInstalado", graph.clasificadorVisual.disponible)
+          putBoolean("capturaDisponible", PermissionChecker.accesibilidadHabilitada(ctx) && SpikeStore.isServiceConnected(ctx))
+          putDouble("umbral", graph.ajustesVisuales.umbral.toDouble())
+          putInt("appsRiesgo", graph.db.apps().riesgoVisual().size)
+          putDouble("capturas", e.capturas.toDouble())
+          putDouble("fallidas", e.fallidas.toDouble())
+          putDouble("sinCambio", e.sinCambio.toDouble())
+          putDouble("inferencias", e.inferencias.toDouble())
+          putDouble("msInferenciaPromedio", e.msInferenciaPromedio.toDouble())
+          putDouble("enAhorro", e.enAhorro.toDouble())
+          putArray("strikesHoy", Arguments.createArray().apply { graph.strikes.delDia().forEach { pushMap(Mappers.strike(it)) } })
+        }
+      }
+
+  override fun setUmbralVisual(umbral: Double) {
+    graph.ajustesVisuales.umbral = umbral.toFloat()
+  }
+
+  override fun reportarFalsoPositivo(strikeId: String, promise: Promise) =
+      run(promise) { graph.strikes.reportarFalsoPositivo(strikeId) }
 
   // ---------- Perfiles ----------
 
