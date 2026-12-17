@@ -18,7 +18,13 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /** Término del banco semilla (assets). */
-data class TerminoSemilla(val termino: String, val significado: String, val ejemplo: String?)
+data class TerminoSemilla(
+    val termino: String,
+    val significado: String,
+    val ejemplo: String?,
+    /** Nivel MCER del término (A1–C2). */
+    val nivel: String = Semilla.NIVEL_POR_DEFECTO,
+)
 
 /** Lo que ve la UI: nunca incluye la respuesta (salvo como una de las opciones en SELECCION). */
 data class RetoVista(
@@ -95,6 +101,7 @@ class RetoService(
                     termino = it.termino.trim(),
                     significado = it.significado.trim(),
                     ejemplo = it.ejemplo?.trim()?.takeIf(String::isNotEmpty),
+                    nivel = it.nivel,
                     sync = SyncMeta.new(ahora),
                 )
               })

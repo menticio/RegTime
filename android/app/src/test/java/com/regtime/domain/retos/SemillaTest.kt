@@ -21,6 +21,13 @@ class SemillaTest {
   }
 
   @Test
+  fun `incluye el banco B2 y el resto queda en B1`() {
+    val porNivel = terminos.groupingBy { it.nivel }.eachCount()
+    assertTrue("B2: ${porNivel["B2"]}", (porNivel["B2"] ?: 0) >= 500)
+    assertEquals(setOf("B1", "B2"), porNivel.keys)
+  }
+
+  @Test
   fun `cada termino tiene significado unico y un ejemplo que lo oculta`() {
     terminos.forEach {
       assertTrue(it.termino, it.significado.isNotBlank())
