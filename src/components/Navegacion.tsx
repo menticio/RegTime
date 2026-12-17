@@ -1,5 +1,5 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {AccessibilityInfo, Animated, Pressable, ScrollView, StatusBar, StyleSheet, Text, useWindowDimensions, View} from 'react-native';
+import {AccessibilityInfo, Animated, Image, Pressable, ScrollView, StatusBar, StyleSheet, Text, useWindowDimensions, View} from 'react-native';
 import {colores} from './ui';
 
 export type ItemMenu = {id: string; texto: string; descripcion: string};
@@ -62,9 +62,8 @@ export function BarraSuperior({
         )}
       </Pressable>
       <View style={n.marca}>
-        <View style={n.logo}>
-          <Text style={n.logoTexto}>R</Text>
-        </View>
+        {/* Logo: reloj con un brote como manecillas (src/assets/logo.png, mismo dibujo que el ícono de Android). */}
+        <Image source={require('../assets/logo.png')} style={n.logo} accessibilityIgnoresInvertColors />
         <Text style={n.marcaTexto}>RegTime</Text>
       </View>
       <BotonPerfil nombre={perfilNombre} onPress={onPerfil} />
@@ -228,15 +227,7 @@ const n = StyleSheet.create({
     marginLeft: 4,
   },
   marca: {flexDirection: 'row', alignItems: 'center', gap: 8},
-  logo: {
-    width: 26,
-    height: 26,
-    borderRadius: 8,
-    backgroundColor: colores.acentoFuerte,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  logoTexto: {color: '#FFFFFF', fontSize: 15, fontWeight: '800'},
+  logo: {width: 30, height: 30},
   marcaTexto: {
     color: colores.texto,
     fontSize: 18,
