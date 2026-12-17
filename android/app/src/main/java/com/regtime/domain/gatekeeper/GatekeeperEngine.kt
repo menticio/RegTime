@@ -127,6 +127,7 @@ object GatekeeperEngine {
 
   private fun focusViolado(s: DaySnapshot, packageName: String, categoria: CategoriaApp): Boolean {
     val focus = s.focus ?: return false
+    if (focus.listaParaCierre) return false
     return categoria != CategoriaApp.TRABAJO && packageName !in focus.appsPermitidas
   }
 

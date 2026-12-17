@@ -90,6 +90,17 @@ class GatekeeperEngineTest {
   }
 
   @Test
+  fun `fila 2 - una sesion con el tiempo cumplido ya no bloquea aunque falte cerrarla`() {
+    // Caso real: la sesión quedó en LISTA_PARA_CIERRE días atrás y seguía sacando a WhatsApp.
+    val s = base.copy(focus = FocusActivo("f1", appsPermitidas = emptySet(), listaParaCierre = true))
+    val neutra = eval(s, navegador)
+    assertEquals(Accion.PERMITIR, neutra.accion)
+    assertEquals(ReasonCode.SIN_RESTRICCION, neutra.motivo)
+    // El ocio sigue sujeto a sus propias reglas, pero no al foco.
+    assertTrue(ReasonCode.FOCUS !in eval(s, ocio).motivos)
+  }
+
+  @Test
   fun `fila 3 - horario de descanso`() {
     assertEquals(ReasonCode.HORARIO_DESCANSO, eval(base.copy(franja = Franja.DESCANSO)).motivo)
   }

@@ -56,7 +56,15 @@ data class Concesion(
 /** Enfriamiento del Strike 3 o bloqueo extendido del día (RN-04). */
 data class Enfriamiento(val hasta: Deadline, val packageInfractor: String)
 
-data class FocusActivo(val sesionId: String, val appsPermitidas: Set<String>)
+data class FocusActivo(
+    val sesionId: String,
+    val appsPermitidas: Set<String>,
+    /**
+     * El tiempo requerido ya se cumplió y solo falta la nota de cierre. El cronómetro no cuenta, así
+     * que la sesión ya no restringe apps (fila 2): si nadie la cierra, no debe bloquear durante días.
+     */
+    val listaParaCierre: Boolean = false,
+)
 
 /**
  * Hechos del día lógico en un instante. Inmutable; lo construye DaySnapshotRepository (ADR-007).

@@ -8,6 +8,7 @@ import com.regtime.core.time.DiasSemana
 import com.regtime.core.time.Franja
 import com.regtime.core.time.TimePoint
 import com.regtime.data.db.AppDatabase
+import com.regtime.data.db.entities.EstadoSesion
 import com.regtime.data.db.entities.EventoAuditoriaEntity
 import com.regtime.data.db.entities.PerfilEntity
 import com.regtime.data.db.entities.SyncMeta
@@ -110,7 +111,11 @@ class DaySnapshotRepository(
 
     val focus =
         db.focus().vivas().firstOrNull()?.let { sesion ->
-          FocusActivo(sesion.id, appsPermitidas(db.tareas().porId(sesion.tareaId)?.appsPermitidasJson))
+          FocusActivo(
+              sesion.id,
+              appsPermitidas(db.tareas().porId(sesion.tareaId)?.appsPermitidasJson),
+              listaParaCierre = sesion.estado == EstadoSesion.LISTA_PARA_CIERRE,
+          )
         }
 
     // Fila 1 (RN-04): enfriamiento o bloqueo del día por strikes, vigente en pared o monotónico.

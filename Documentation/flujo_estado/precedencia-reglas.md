@@ -8,7 +8,7 @@ Se evalúa de arriba hacia abajo; **la primera regla que aplica decide la acció
 |---|---|---|---|
 | 0 | `LISTA_DURA` — paquete del sistema, propio, launcher, teclado, marcador, SMS, ajustes | todo | PERMITIR |
 | 1 | `ENFRIAMIENTO` — enfriamiento o bloqueo extendido por strikes vigente | `ENTRETENIMIENTO` + app infractora | BLOQUEAR (hasta) |
-| 2 | `FOCUS` — sesión de foco viva y app fuera de la lista blanca | todo excepto `TRABAJO` y lista dura | PAUSAR_FOCUS + BLOQUEAR |
+| 2 | `FOCUS` — sesión de foco activa o pausada por app (no `LISTA_PARA_CIERRE`: con el tiempo cumplido ya no restringe) y app fuera de la lista blanca | todo excepto `TRABAJO` y lista dura | PAUSAR_FOCUS + BLOQUEAR |
 | 3 | `HORARIO_DESCANSO` — franja `DESCANSO` (hora límite noche → hora despertar) | `ENTRETENIMIENTO` | BLOQUEAR |
 | 4 | `CHECKIN_PENDIENTE` — modo estricto: no hubo check-in a tiempo y aún no se registró la lista | `ENTRETENIMIENTO` | BLOQUEAR |
 | 5 | `RUTINA_PENDIENTE` — rutina matutina incompleta (RN-09 aplicado) | `ENTRETENIMIENTO` | BLOQUEAR |
