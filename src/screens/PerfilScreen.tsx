@@ -1,11 +1,9 @@
 import React, {useCallback, useEffect, useState} from 'react';
-import {ScrollView} from 'react-native';
-import {Boton, Campo, Chip, Fila, Interruptor, MensajeError, Seccion, Texto, Titulo} from '../components/ui';
+import {Ajuste, Boton, Campo, Chip, Fila, MensajeError, MensajeOk, Pantalla, Seccion, Separador, Texto} from '../components/ui';
 import GuardModule, {type PerfilNativo} from '../native/NativeGuardModule';
 import {mensajeDeError} from '../native/errors';
 import {RIGOR_TEXTO} from '../native/types';
 import {diasDesdeMascara, LETRAS_DIAS, mascaraDesdeDias, normalizarHora} from '../utils/hora';
-import {estilosPantalla} from './estilos';
 
 const CAMPOS_HORA: {clave: keyof PerfilNativo; etiqueta: string}[] = [
   {clave: 'horaDespertar', etiqueta: 'Despertar'},
@@ -20,8 +18,14 @@ const CAMPOS_NUMERO: {clave: keyof PerfilNativo; etiqueta: string}[] = [
   {clave: 'minTareas', etiqueta: 'Mín. tareas'},
   {clave: 'maxTareas', etiqueta: 'Máx. tareas'},
   {clave: 'duracionConcesionMin', etiqueta: 'Concesión de ocio (min)'},
-  {clave: 'intervaloRecordatorioMin', etiqueta: 'Intervalo entre recordatorios (min)'},
-  {clave: 'enfriamientoMinStrike3', etiqueta: 'Enfriamiento strike 3 (20–40 min)'},
+  {
+    clave: 'intervaloRecordatorioMin',
+    etiqueta: 'Intervalo entre recordatorios (min)',
+  },
+  {
+    clave: 'enfriamientoMinStrike3',
+    etiqueta: 'Enfriamiento strike 3 (20–40 min)',
+  },
 ];
 
 export default function PerfilScreen() {
@@ -48,10 +52,9 @@ export default function PerfilScreen() {
 
   if (!actual) {
     return (
-      <ScrollView contentContainerStyle={estilosPantalla.contenido}>
-        <Titulo>Perfil</Titulo>
+      <Pantalla titulo="Perfil">
         <MensajeError mensaje={error} />
-      </ScrollView>
+      </Pantalla>
     );
   }
 
@@ -92,17 +95,30 @@ export default function PerfilScreen() {
   };
 
   const nuevoPerfil = () =>
-    setActual({...actual, id: '', nombre: 'Nuevo perfil', diasSemana: 0, esPredeterminado: false});
+    setActual({
+      ...actual,
+      id: '',
+      nombre: 'Nuevo perfil',
+      diasSemana: 0,
+      esPredeterminado: false,
+    });
 
   return (
-    <ScrollView contentContainerStyle={estilosPantalla.contenido}>
-      <Titulo>Perfil horario</Titulo>
-      <Fila>
-        {perfiles.map(p => (
-          <Chip key={p.id} texto={p.nombre} activo={p.id === actual.id} onPress={() => setActual(p)} />
-        ))}
-        <Chip texto="+ Nuevo" activo={actual.id === ''} onPress={nuevoPerfil} />
-      </Fila>
+    <Pantalla
+      titulo="Perfil"
+      descripcion="Cada perfil define en qué días aplica, su horario y las reglas del ocio. Elige uno para editarlo."
+      extra={
+        <Fila>
+          {perfiles.map(p => (
+            <Chip key={p.id} texto={p.nombre} activo={p.id === actual.id} onPress={() => setActual(p)} />
+          ))}
+          <Chip texto="+ Nuevo perfil" activo={actual.id === ''} onPress={nuevoPerfil} />
+        </Fila>
+      }
+      pie={<Boton titulo={actual.id === '' ? 'Crear perfil' : 'Guardar perfil'} onPress={guardar} />}
+    >
+      <MensajeError mensaje={error} />
+      <MensajeOk mensaje={ok && 'Perfil guardado'} />
       <Seccion titulo="General">
         <Campo etiqueta="Nombre" value={actual.nombre} onChangeText={v => set({nombre: v})} />
         <Texto tono="suave">Días en que aplica</Texto>
@@ -112,16 +128,20 @@ export default function PerfilScreen() {
               key={l}
               texto={l}
               activo={dias[i]}
-              onPress={() => set({diasSemana: mascaraDesdeDias(dias.map((d, j) => (j === i ? !d : d)))})}
+              onPress={() =>
+                set({
+                  diasSemana: mascaraDesdeDias(dias.map((d, j) => (j === i ? !d : d))),
+                })
+              }
             />
           ))}
         </Fila>
-        <Fila>
-          <Texto tono="suave">Predeterminado</Texto>
-          <Interruptor value={actual.esPredeterminado} onValueChange={v => set({esPredeterminado: v})} />
-        </Fila>
+        <Separador />
+        <Ajuste texto="Perfil predeterminado" value={actual.esPredeterminado} onValueChange={v => set({esPredeterminado: v})} />
       </Seccion>
-      <Seccion titulo="Horario (HH:MM, vacío = sin valor)">
+      <Seccion titulo="Horario">
+        <Texto tono="suave">Formato HH:MM. Deja vacío lo que no aplique.</Texto>
+        <Separador />
         {CAMPOS_HORA.map(({clave, etiqueta}) => (
           <Campo key={clave} etiqueta={etiqueta} value={String(actual[clave])} onChangeText={v => set({[clave]: v})} />
         ))}
@@ -134,10 +154,8 @@ export default function PerfilScreen() {
           ))}
         </Fila>
         <Texto tono="suave">
-          {actual.rigorFocus === 'REINICIAR'
-            ? 'El tiempo acumulado vuelve a cero.'
-            : 'Se pausa y conserva el tiempo acumulado.'}{' '}
-          En modo estricto siempre se reinicia.
+          {actual.rigorFocus === 'REINICIAR' ? 'El tiempo acumulado vuelve a cero.' : 'Se pausa y conserva el tiempo acumulado.'} En modo
+          estricto siempre se reinicia.
         </Texto>
       </Seccion>
       <Seccion titulo="Reto de inglés">
@@ -159,9 +177,6 @@ export default function PerfilScreen() {
           />
         ))}
       </Seccion>
-      <MensajeError mensaje={error} />
-      {ok && <Texto tono="bien">Perfil guardado</Texto>}
-      <Boton titulo="Guardar perfil" onPress={guardar} />
       {actual.id !== '' && (
         <Seccion titulo="Solo por hoy">
           {forzadoHoy === actual.id ? (
@@ -175,6 +190,6 @@ export default function PerfilScreen() {
           <Texto tono="suave">El cambio caduca solo al terminar el día lógico.</Texto>
         </Seccion>
       )}
-    </ScrollView>
+    </Pantalla>
   );
 }

@@ -1,13 +1,12 @@
 import React, {useCallback, useEffect, useState} from 'react';
-import {ScrollView, StyleSheet, View} from 'react-native';
+import {StyleSheet, View} from 'react-native';
 import {aTareaNativa, borradorVacio, EditorTarea, type BorradorTarea} from '../components/EditorTarea';
-import {Boton, Campo, colores, Etiqueta, Fila, MensajeError, Seccion, Tarjeta, Texto, Titulo} from '../components/ui';
+import {Boton, Campo, colores, Etiqueta, Fila, MensajeError, Pantalla, Seccion, Tarjeta, Texto} from '../components/ui';
 import GuardModule, {type EstadoDiaNativo, type TareaNativa} from '../native/NativeGuardModule';
 import {codigoDeError, mensajeDeError} from '../native/errors';
 import {CONTEXTO_TEXTO, ESTADO_TEXTO, FASE_TEXTO, FRANJA_TEXTO, MOTIVO_TEXTO} from '../native/types';
 import {useEstadoDia} from '../native/useEstadoDia';
 import {formatoHora} from '../utils/hora';
-import {estilosPantalla} from './estilos';
 
 export default function HomeEstadoScreen({irA}: {irA: (tab: string) => void}) {
   const {estado, error, refrescar} = useEstadoDia();
@@ -107,8 +106,13 @@ export default function HomeEstadoScreen({irA}: {irA: (tab: string) => void}) {
   };
 
   return (
-    <ScrollView contentContainerStyle={estilosPantalla.contenido}>
-      <Titulo>Hoy</Titulo>
+    <Pantalla
+      titulo="Hoy"
+      alRefrescar={async () => {
+        await refrescar();
+        await cargarTareas();
+      }}
+    >
       <MensajeError mensaje={error ?? errorAccion} />
       {estado && (
         <>
@@ -134,9 +138,7 @@ export default function HomeEstadoScreen({irA}: {irA: (tab: string) => void}) {
             {estado.enfriamientoHastaMs > 0 && (
               <Texto tono="mal">Ocio bloqueado por strikes hasta las {formatoHora(estado.enfriamientoHastaMs)}</Texto>
             )}
-            {estado.concesionHastaMs > 0 && (
-              <Texto tono="bien">Ocio concedido hasta las {formatoHora(estado.concesionHastaMs)}</Texto>
-            )}
+            {estado.concesionHastaMs > 0 && <Texto tono="bien">Ocio concedido hasta las {formatoHora(estado.concesionHastaMs)}</Texto>}
           </Tarjeta>
 
           <Seccion titulo="Qué falta para el ocio">
@@ -174,9 +176,7 @@ export default function HomeEstadoScreen({irA}: {irA: (tab: string) => void}) {
                     {t.origen === 'AD_HOC' ? ' · ad hoc' : ''}
                   </Texto>
                   {t.motivoPosposicion !== '' && <Texto tono="suave">Pospuesta: {t.motivoPosposicion}</Texto>}
-                  {abierta && t.tipoValidacion === 'CONFIRMACION' && (
-                    <Boton titulo="Marcar como hecha" onPress={() => confirmar(t.id)} />
-                  )}
+                  {abierta && t.tipoValidacion === 'CONFIRMACION' && <Boton titulo="Marcar como hecha" onPress={() => confirmar(t.id)} />}
                   {abierta && t.tipoValidacion === 'UBICACION' && t.estado !== 'PENDIENTE_VALIDACION_TECNICA' && (
                     <>
                       <Boton titulo="Validar en la zona" onPress={() => validarUbicacion(t.id)} />
@@ -202,7 +202,10 @@ export default function HomeEstadoScreen({irA}: {irA: (tab: string) => void}) {
                   {abierta && t.tipoValidacion === 'FOCUS_TIMER' && (
                     <Boton titulo={t.estado === 'EN_PROGRESO' ? 'Ver sesión de foco' : 'Iniciar foco'} onPress={() => irA('focus')} />
                   )}
-                  {abierta && !t.requeridaParaOcio && t.estado !== 'POSPUESTA' && t.estado !== 'EN_PROGRESO' &&
+                  {abierta &&
+                    !t.requeridaParaOcio &&
+                    t.estado !== 'POSPUESTA' &&
+                    t.estado !== 'EN_PROGRESO' &&
                     (posponiendo === t.id ? (
                       <>
                         <Campo etiqueta="¿Por qué la pospones? (1 por día)" value={motivo} onChangeText={setMotivo} />
@@ -241,8 +244,7 @@ export default function HomeEstadoScreen({irA}: {irA: (tab: string) => void}) {
           </Seccion>
         </>
       )}
-      <Boton titulo="Refrescar" variante="secundario" onPress={refrescar} />
-    </ScrollView>
+    </Pantalla>
   );
 }
 
@@ -276,7 +278,13 @@ function fechaCorta(fecha: string): string {
 const est = StyleSheet.create({
   // La luz se alinea con la primera línea del estado aunque este ocupe dos.
   estadoFila: {flexDirection: 'row', alignItems: 'flex-start'},
-  luz: {width: 12, height: 12, borderRadius: 6, marginRight: 12, marginTop: 10},
+  luz: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    marginRight: 12,
+    marginTop: 10,
+  },
   estadoTexto: {flex: 1},
   etiquetas: {marginTop: 14},
 });

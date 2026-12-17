@@ -1,10 +1,9 @@
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
-import {FlatList, View} from 'react-native';
-import {Campo, Chip, Fila, MensajeError, Tarjeta, Texto, Titulo} from '../components/ui';
+import {FlatList, StyleSheet, View} from 'react-native';
+import {Ajuste, Campo, Chip, Fila, MensajeError, Pantalla, Separador, Tarjeta, Texto} from '../components/ui';
 import GuardModule, {type AppInstalada} from '../native/NativeGuardModule';
 import {mensajeDeError} from '../native/errors';
 import {CATEGORIA_APP_TEXTO, type CategoriaApp} from '../native/types';
-import {estilosPantalla} from './estilos';
 
 const CATEGORIAS = Object.keys(CATEGORIA_APP_TEXTO) as CategoriaApp[];
 
@@ -55,17 +54,23 @@ export default function ClasificarAppsScreen() {
   }, [apps, filtro]);
 
   return (
-    <View style={estilosPantalla.contenido}>
-      <Titulo>Clasificar apps</Titulo>
-      <Texto tono="suave">
-        Las apps de «Ocio» quedan bajo las reglas del día. Sin clasificar = Neutra. «Riesgo visual» = la protección visual escanea
-        su pantalla.
-      </Texto>
-      <Campo etiqueta="Buscar" value={filtro} onChangeText={setFiltro} />
+    <Pantalla
+      lista
+      titulo="Clasificar apps"
+      descripcion="Las apps de Ocio quedan bajo las reglas del día; las que no clasifiques cuentan como Neutras."
+      extra={
+        // Envuelto: Campo crece (flexGrow) y competiría con la FlatList por la altura.
+        <View>
+          <Campo etiqueta="Buscar app" value={filtro} onChangeText={setFiltro} autoCapitalize="none" />
+        </View>
+      }
+    >
       <MensajeError mensaje={error} />
       <FlatList
         data={visibles}
         keyExtractor={a => a.packageName}
+        contentContainerStyle={est.finLista}
+        keyboardShouldPersistTaps="handled"
         renderItem={({item}) => (
           <Tarjeta>
             <Texto>{item.label}</Texto>
@@ -75,10 +80,15 @@ export default function ClasificarAppsScreen() {
                 <Chip key={c} texto={CATEGORIA_APP_TEXTO[c]} activo={item.categoria === c} onPress={() => clasificar(item, c)} />
               ))}
             </Fila>
-            <Chip texto="Riesgo visual" activo={item.esRiesgoVisual} onPress={() => marcarRiesgo(item)} />
+            <Separador />
+            <Ajuste texto="Riesgo visual: escanear su pantalla" value={item.esRiesgoVisual} onValueChange={() => marcarRiesgo(item)} />
           </Tarjeta>
         )}
       />
-    </View>
+    </Pantalla>
   );
 }
+
+const est = StyleSheet.create({
+  finLista: {paddingBottom: 48},
+});

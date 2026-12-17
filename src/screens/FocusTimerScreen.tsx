@@ -1,10 +1,8 @@
 import React, {useCallback, useEffect, useState} from 'react';
-import {ScrollView} from 'react-native';
-import {Boton, Campo, Fila, MensajeError, Seccion, Tarjeta, Texto, Titulo} from '../components/ui';
+import {Boton, Campo, Fila, MensajeError, MensajeOk, Pantalla, Seccion, Separador, Tarjeta, Texto, Titulo} from '../components/ui';
 import GuardModule, {type FocusNativo, type TareaNativa} from '../native/NativeGuardModule';
 import {mensajeDeError} from '../native/errors';
 import {ESTADO_SESION_TEXTO, ESTADO_TEXTO, RIGOR_TEXTO} from '../native/types';
-import {estilosPantalla} from './estilos';
 
 /** Contrato §4: como máximo una consulta por segundo y solo con la pantalla montada. */
 const REFRESCO_MS = 1000;
@@ -59,31 +57,30 @@ export default function FocusTimerScreen() {
     }
   };
 
-  const pendientes = tareas.filter(
-    t => t.tipoValidacion === 'FOCUS_TIMER' && t.estado !== 'VERIFICADA' && t.estado !== 'EN_PROGRESO',
-  );
+  const pendientes = tareas.filter(t => t.tipoValidacion === 'FOCUS_TIMER' && t.estado !== 'VERIFICADA' && t.estado !== 'EN_PROGRESO');
 
   return (
-    <ScrollView contentContainerStyle={estilosPantalla.contenido}>
-      <Titulo>Focus Timer</Titulo>
+    <Pantalla
+      titulo="Foco"
+      descripcion="Solo cuentan la pantalla apagada, RegTime y las apps de Trabajo o de la lista blanca de la tarea."
+      alRefrescar={cargar}
+    >
       <MensajeError mensaje={error} />
-      {ok && <Texto tono="bien">{ok}</Texto>}
+      <MensajeOk mensaje={ok} />
 
       {focus ? (
-        <Tarjeta>
+        <Tarjeta destacada>
           <Texto>{focus.tareaTitulo}</Texto>
           <Titulo>
             {formatoDuracion(focus.segundosValidos)} / {formatoDuracion(focus.segundosRequeridos)}
           </Titulo>
           <Texto tono={focus.estado === 'LISTA_PARA_CIERRE' ? 'bien' : focus.estado === 'ACTIVA' ? 'normal' : 'aviso'}>
-            {focus.enPausa ? 'En pausa' : (ESTADO_SESION_TEXTO[focus.estado] ?? focus.estado)}
+            {focus.enPausa ? 'En pausa' : ESTADO_SESION_TEXTO[focus.estado] ?? focus.estado}
           </Texto>
           <Texto tono="suave">
             Rigor {RIGOR_TEXTO[focus.rigor] ?? focus.rigor} · Interrupciones: {focus.interrupciones}
           </Texto>
-          <Texto tono="suave">
-            Solo cuentan la pantalla apagada, RegTime y las apps de Trabajo o de la lista blanca de la tarea.
-          </Texto>
+          <Separador />
 
           {focus.estado === 'LISTA_PARA_CIERRE' ? (
             <>
@@ -132,6 +129,6 @@ export default function FocusTimerScreen() {
           ))}
         </Seccion>
       )}
-    </ScrollView>
+    </Pantalla>
   );
 }

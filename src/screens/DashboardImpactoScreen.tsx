@@ -1,10 +1,8 @@
 import React, {useCallback, useEffect, useState} from 'react';
-import {ScrollView} from 'react-native';
-import {Boton, Campo, Chip, Fila, MensajeError, Seccion, Tarjeta, Texto, Titulo} from '../components/ui';
+import {Boton, Campo, Chip, Datos, Fila, MensajeError, MensajeOk, Pantalla, Seccion, Separador, Texto} from '../components/ui';
 import GuardModule, {type EstadoSyncNativo, type MetricasNativo} from '../native/NativeGuardModule';
 import {mensajeDeError} from '../native/errors';
 import {formatoMinutos, porcentaje} from '../utils/metricas';
-import {estilosPantalla} from './estilos';
 
 const RANGOS = [7, 30, 90];
 
@@ -53,65 +51,114 @@ export default function DashboardImpactoScreen() {
   };
 
   return (
-    <ScrollView contentContainerStyle={estilosPantalla.contenido} keyboardShouldPersistTaps="handled">
-      <Titulo>Métricas</Titulo>
-      <Fila>
-        {RANGOS.map(r => (
-          <Chip key={r} texto={`${r} días`} activo={dias === r} onPress={() => setDias(r)} />
-        ))}
-      </Fila>
+    <Pantalla
+      titulo="Métricas"
+      descripcion={
+        m && m.diasCerrados > 0
+          ? `Resumen de ${m.diasCerrados} ${m.diasCerrados === 1 ? 'día cerrado' : 'días cerrados'} en este rango.`
+          : 'Cómo te ha ido en los últimos días.'
+      }
+      extra={
+        <Fila>
+          {RANGOS.map(r => (
+            <Chip key={r} texto={`${r} días`} activo={dias === r} onPress={() => setDias(r)} />
+          ))}
+        </Fila>
+      }
+      alRefrescar={cargar}
+    >
       <MensajeError mensaje={error} />
-      {ok && <Texto tono="bien">{ok}</Texto>}
+      <MensajeOk mensaje={ok} />
 
       {m && m.diasCerrados === 0 && (
-        <Tarjeta>
+        <Seccion titulo="Sin días cerrados">
           <Texto>Aún no hay días cerrados en este rango.</Texto>
           <Texto tono="suave">
-            Cada día lógico se resume al empezar el siguiente: rutina, check-in a tiempo, tareas verificadas, minutos de foco,
-            retos de inglés, manipulaciones y, con el permiso de estadísticas de uso, minutos en apps de ocio.
+            Cada día se resume al empezar el siguiente: rutina, check-in a tiempo, tareas verificadas, minutos de foco, retos de inglés,
+            manipulaciones y, con el permiso de estadísticas de uso, minutos en apps de ocio.
           </Texto>
-        </Tarjeta>
+        </Seccion>
       )}
 
       {m && m.diasCerrados > 0 && (
         <>
-          <Seccion titulo={`Alto impacto (${m.diasCerrados} día(s) cerrados)`}>
-            <Tarjeta>
-              <Texto>
-                Rutina cumplida: {m.rutinasCumplidas}/{m.diasCerrados} ({porcentaje(m.rutinasCumplidas, m.diasCerrados)})
-              </Texto>
-              <Texto>
-                Tareas verificadas: {m.tareasVerificadas}/{m.tareasTotales} ({porcentaje(m.tareasVerificadas, m.tareasTotales)})
-              </Texto>
-              <Texto>Foco: {formatoMinutos(m.minutosFoco)}</Texto>
-              <Texto>Retos de inglés aprobados: {m.retosAprobados}</Texto>
-              <Texto>
-                Check-in a tiempo: {m.checkinsATiempo}/{m.diasCerrados} · Días en modo estricto: {m.diasModoEstricto}
-              </Texto>
-            </Tarjeta>
+          <Seccion titulo="Alto impacto">
+            <Datos
+              datos={[
+                {
+                  valor: porcentaje(m.rutinasCumplidas, m.diasCerrados),
+                  etiqueta: `Rutina cumplida (${m.rutinasCumplidas}/${m.diasCerrados})`,
+                },
+                {
+                  valor: porcentaje(m.tareasVerificadas, m.tareasTotales),
+                  etiqueta: `Tareas verificadas (${m.tareasVerificadas}/${m.tareasTotales})`,
+                },
+                {
+                  valor: formatoMinutos(m.minutosFoco),
+                  etiqueta: 'Tiempo de foco',
+                },
+                {
+                  valor: String(m.retosAprobados),
+                  etiqueta: 'Retos de inglés aprobados',
+                },
+                {
+                  valor: `${m.checkinsATiempo}/${m.diasCerrados}`,
+                  etiqueta: 'Check-in a tiempo',
+                },
+                {
+                  valor: String(m.diasModoEstricto),
+                  etiqueta: 'Días en modo estricto',
+                  tono: m.diasModoEstricto > 0 ? 'aviso' : 'normal',
+                },
+              ]}
+            />
           </Seccion>
           <Seccion titulo="Ocio y control">
-            <Tarjeta>
-              <Texto>Apps de ocio: {formatoMinutos(m.minutosEntretenimiento)}</Texto>
-              {m.minutosEntretenimiento < 0 && (
-                <Texto tono="suave">Sin dato: concede el acceso a estadísticas de uso en Permisos.</Texto>
-              )}
-              <Texto tono={m.strikes > 0 ? 'aviso' : 'normal'}>Strikes: {m.strikes}</Texto>
-              <Texto tono={m.manipulaciones > 0 ? 'aviso' : 'normal'}>Manipulaciones: {m.manipulaciones}</Texto>
-              <Texto>
-                Días limpios: {m.diasLimpios}/{m.diasCerrados}
-              </Texto>
-            </Tarjeta>
+            <Datos
+              datos={[
+                {
+                  valor: m.minutosEntretenimiento < 0 ? 'Sin dato' : formatoMinutos(m.minutosEntretenimiento),
+                  etiqueta: 'En apps de ocio',
+                },
+                {
+                  valor: `${m.diasLimpios}/${m.diasCerrados}`,
+                  etiqueta: 'Días limpios',
+                  tono: 'bien',
+                },
+                {
+                  valor: String(m.strikes),
+                  etiqueta: 'Strikes',
+                  tono: m.strikes > 0 ? 'aviso' : 'normal',
+                },
+                {
+                  valor: String(m.manipulaciones),
+                  etiqueta: 'Manipulaciones',
+                  tono: m.manipulaciones > 0 ? 'aviso' : 'normal',
+                },
+              ]}
+            />
+            {m.minutosEntretenimiento < 0 && (
+              <>
+                <Separador />
+                <Texto tono="suave">Para ver los minutos de ocio, concede el acceso a estadísticas de uso en Permisos.</Texto>
+              </>
+            )}
           </Seccion>
           <Seccion titulo="Por día">
-            {m.resumenes.map(r => (
-              <Texto key={r.fechaLogica} tono={r.manipulaciones > 0 || r.strikes > 0 ? 'aviso' : 'suave'}>
-                {r.fechaLogica} · rutina {r.rutinaOk ? '✓' : '✗'} · tareas {r.tareasVerificadas}/{r.tareasTotales} · foco{' '}
-                {formatoMinutos(r.minutosFoco)} · retos {r.retosAprobados}
-                {r.minutosEntretenimiento >= 0 ? ` · ocio ${formatoMinutos(r.minutosEntretenimiento)}` : ''}
-                {r.strikes > 0 ? ` · strikes ${r.strikes}` : ''}
-                {r.modoEstricto ? ' · estricto' : ''}
-              </Texto>
+            {m.resumenes.map((r, i) => (
+              <React.Fragment key={r.fechaLogica}>
+                {i > 0 && <Separador />}
+                <Texto tono={r.manipulaciones > 0 || r.strikes > 0 ? 'aviso' : 'normal'}>
+                  {r.fechaLogica}
+                  {r.modoEstricto ? ' · modo estricto' : ''}
+                </Texto>
+                <Texto tono="suave">
+                  Rutina {r.rutinaOk ? '✓' : '✗'} · tareas {r.tareasVerificadas}/{r.tareasTotales} · foco {formatoMinutos(r.minutosFoco)} ·
+                  retos {r.retosAprobados}
+                  {r.minutosEntretenimiento >= 0 ? ` · ocio ${formatoMinutos(r.minutosEntretenimiento)}` : ''}
+                  {r.strikes > 0 ? ` · strikes ${r.strikes}` : ''}
+                </Texto>
+              </React.Fragment>
             ))}
           </Seccion>
         </>
@@ -120,8 +167,8 @@ export default function DashboardImpactoScreen() {
       <Seccion titulo="Respaldo en la nube">
         {sync && !sync.configurado && (
           <Texto tono="suave">
-            Esta compilación no trae un proyecto de Supabase (supabase.url y supabase.anonKey en android/local.properties).
-            Todo sigue funcionando sin conexión.
+            Esta compilación no trae un proyecto de Supabase (supabase.url y supabase.anonKey en android/local.properties). Todo sigue
+            funcionando sin conexión.
           </Texto>
         )}
         {sync && sync.configurado && sync.email === '' && (
@@ -143,12 +190,10 @@ export default function DashboardImpactoScreen() {
           </>
         )}
         {sync && sync.configurado && sync.email !== '' && (
-          <Tarjeta>
+          <>
             <Texto>Cuenta: {sync.email}</Texto>
             <Texto tono={sync.pendientes > 0 ? 'aviso' : 'bien'}>Pendientes de subir: {sync.pendientes}</Texto>
-            <Texto tono="suave">
-              Último respaldo: {sync.ultimoExitoMs > 0 ? new Date(sync.ultimoExitoMs).toLocaleString() : 'nunca'}
-            </Texto>
+            <Texto tono="suave">Último respaldo: {sync.ultimoExitoMs > 0 ? new Date(sync.ultimoExitoMs).toLocaleString() : 'nunca'}</Texto>
             {sync.ultimoError !== '' && <Texto tono="mal">Último error: {sync.ultimoError}</Texto>}
             <Boton titulo="Respaldar ahora" deshabilitado={ocupado} onPress={() => accion(GuardModule.forzarSync, 'Respaldo completo')} />
             <Boton
@@ -157,9 +202,9 @@ export default function DashboardImpactoScreen() {
               deshabilitado={ocupado}
               onPress={() => accion(GuardModule.cerrarSesionNube, 'Sesión cerrada')}
             />
-          </Tarjeta>
+          </>
         )}
       </Seccion>
-    </ScrollView>
+    </Pantalla>
   );
 }

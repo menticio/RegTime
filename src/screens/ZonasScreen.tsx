@@ -1,10 +1,8 @@
 import React, {useCallback, useEffect, useState} from 'react';
-import {ScrollView} from 'react-native';
-import {Boton, Campo, Chip, Fila, MensajeError, Seccion, Tarjeta, Texto, Titulo} from '../components/ui';
+import {Boton, Campo, Chip, Fila, MensajeAviso, MensajeError, Pantalla, Seccion, Tarjeta, Texto} from '../components/ui';
 import GuardModule, {type ContextoNativo, type ZonaNativa} from '../native/NativeGuardModule';
 import {mensajeDeError} from '../native/errors';
 import {CONTEXTO_TEXTO, FUENTE_TEXTO, TIPO_ZONA_TEXTO, type TipoZona} from '../native/types';
-import {estilosPantalla} from './estilos';
 
 /** Borrador editable: números como texto para no pelear con el teclado. */
 type Borrador = {
@@ -18,7 +16,16 @@ type Borrador = {
   nuevaRed: string;
 };
 
-const vacio = (): Borrador => ({id: '', nombre: '', tipo: 'CASA', latitud: '', longitud: '', radio: '150', ssids: [], nuevaRed: ''});
+const vacio = (): Borrador => ({
+  id: '',
+  nombre: '',
+  tipo: 'CASA',
+  latitud: '',
+  longitud: '',
+  radio: '150',
+  ssids: [],
+  nuevaRed: '',
+});
 
 const desde = (z: ZonaNativa): Borrador => ({
   id: z.id,
@@ -135,10 +142,27 @@ export default function ZonasScreen() {
   };
 
   return (
-    <ScrollView contentContainerStyle={estilosPantalla.contenido}>
-      <Titulo>Zonas</Titulo>
-      {contexto && (
-        <Tarjeta>
+    <Pantalla
+      titulo={actual ? (actual.id ? 'Editar zona' : 'Nueva zona') : 'Zonas'}
+      descripcion={
+        actual
+          ? 'La red Wi-Fi es la señal principal; la geocerca es un respaldo opcional.'
+          : 'Lugares que cambian las reglas: en la empresa el ocio queda bloqueado.'
+      }
+      alRefrescar={actual ? undefined : cargar}
+      pie={
+        actual ? (
+          [
+            <Boton key="cancelar" titulo="Cancelar" variante="secundario" onPress={() => setActual(null)} />,
+            <Boton key="guardar" titulo="Guardar zona" onPress={guardar} />,
+          ]
+        ) : (
+          <Boton titulo="+ Nueva zona" onPress={() => setActual(vacio())} />
+        )
+      }
+    >
+      {contexto && !actual && (
+        <Tarjeta destacada>
           <Texto>{CONTEXTO_TEXTO[contexto.contexto] ?? contexto.contexto}</Texto>
           <Texto tono="suave">
             {FUENTE_TEXTO[contexto.fuente] ?? contexto.fuente}
@@ -148,60 +172,82 @@ export default function ZonasScreen() {
         </Tarjeta>
       )}
       <MensajeError mensaje={error} />
-      {aviso && <Texto tono="suave">{aviso}</Texto>}
+      <MensajeAviso mensaje={aviso} />
 
       {actual ? (
-        <Seccion titulo={actual.id ? 'Editar zona' : 'Nueva zona'}>
-          <Campo etiqueta="Nombre" value={actual.nombre} onChangeText={v => set({nombre: v})} />
-          <Fila>
-            {(Object.keys(TIPO_ZONA_TEXTO) as TipoZona[]).map(t => (
-              <Chip key={t} texto={TIPO_ZONA_TEXTO[t]} activo={actual.tipo === t} onPress={() => set({tipo: t})} />
-            ))}
-          </Fila>
+        <>
+          <Seccion titulo="Datos">
+            <Campo etiqueta="Nombre" value={actual.nombre} onChangeText={v => set({nombre: v})} />
+            <Fila>
+              {(Object.keys(TIPO_ZONA_TEXTO) as TipoZona[]).map(t => (
+                <Chip key={t} texto={TIPO_ZONA_TEXTO[t]} activo={actual.tipo === t} onPress={() => set({tipo: t})} />
+              ))}
+            </Fila>
+          </Seccion>
 
-          <Texto tono="suave">Redes Wi-Fi (señal principal)</Texto>
-          <Fila>
-            {actual.ssids.map(r => (
-              <Chip key={r} texto={`${r} ✕`} activo onPress={() => set({ssids: actual.ssids.filter(x => x !== r)})} />
-            ))}
-          </Fila>
-          <Fila>
-            <Campo etiqueta="Agregar red por nombre" value={actual.nuevaRed} onChangeText={v => set({nuevaRed: v})} />
-          </Fila>
-          <Fila>
-            <Boton
-              titulo="Agregar"
-              variante="secundario"
-              deshabilitado={actual.nuevaRed.trim() === ''}
-              onPress={() => set({ssids: [...new Set([...actual.ssids, actual.nuevaRed.trim()])], nuevaRed: ''})}
+          <Seccion titulo="Redes Wi-Fi">
+            {actual.ssids.length === 0 && <Texto tono="suave">Sin redes todavía.</Texto>}
+            <Fila>
+              {actual.ssids.map(r => (
+                <Chip key={r} texto={`${r} ✕`} activo onPress={() => set({ssids: actual.ssids.filter(x => x !== r)})} />
+              ))}
+            </Fila>
+            <Fila>
+              <Campo etiqueta="Agregar red por nombre" value={actual.nuevaRed} onChangeText={v => set({nuevaRed: v})} />
+            </Fila>
+            <Fila>
+              <Boton
+                titulo="Agregar"
+                variante="secundario"
+                deshabilitado={actual.nuevaRed.trim() === ''}
+                onPress={() =>
+                  set({
+                    ssids: [...new Set([...actual.ssids, actual.nuevaRed.trim()])],
+                    nuevaRed: '',
+                  })
+                }
+              />
+              <Boton titulo="Usar la red actual" variante="secundario" deshabilitado={leyendo} onPress={() => usarLecturaActual('red')} />
+            </Fila>
+          </Seccion>
+
+          <Seccion titulo="Geocerca (opcional)">
+            <Texto tono="suave">Necesita la ubicación todo el tiempo (Permisos).</Texto>
+            <Fila>
+              <Campo
+                etiqueta="Latitud"
+                keyboardType="numbers-and-punctuation"
+                value={actual.latitud}
+                onChangeText={v => set({latitud: v})}
+              />
+              <Campo
+                etiqueta="Longitud"
+                keyboardType="numbers-and-punctuation"
+                value={actual.longitud}
+                onChangeText={v => set({longitud: v})}
+              />
+            </Fila>
+            <Campo
+              etiqueta="Radio (100–5000 m)"
+              keyboardType="number-pad"
+              value={actual.radio}
+              onChangeText={v => set({radio: v.replace(/\D/g, '')})}
             />
-            <Boton titulo="Usar la red actual" variante="secundario" deshabilitado={leyendo} onPress={() => usarLecturaActual('red')} />
-          </Fila>
+            <Boton
+              titulo={leyendo ? 'Leyendo ubicación…' : 'Usar mi ubicación actual'}
+              variante="secundario"
+              deshabilitado={leyendo}
+              onPress={() => usarLecturaActual('ubicacion')}
+            />
+          </Seccion>
 
-          <Texto tono="suave">Geocerca (opcional; necesita ubicación en segundo plano)</Texto>
-          <Fila>
-            <Campo etiqueta="Latitud" keyboardType="numbers-and-punctuation" value={actual.latitud} onChangeText={v => set({latitud: v})} />
-            <Campo etiqueta="Longitud" keyboardType="numbers-and-punctuation" value={actual.longitud} onChangeText={v => set({longitud: v})} />
-          </Fila>
-          <Campo
-            etiqueta="Radio (100–5000 m)"
-            keyboardType="number-pad"
-            value={actual.radio}
-            onChangeText={v => set({radio: v.replace(/\D/g, '')})}
-          />
-          <Boton
-            titulo={leyendo ? 'Leyendo ubicación…' : 'Usar mi ubicación actual'}
-            variante="secundario"
-            deshabilitado={leyendo}
-            onPress={() => usarLecturaActual('ubicacion')}
-          />
-
-          <Fila>
-            <Boton titulo="Guardar zona" onPress={guardar} />
-            <Boton titulo="Cancelar" variante="secundario" onPress={() => setActual(null)} />
-            {actual.id !== '' && <Boton titulo="Eliminar" variante="secundario" onPress={() => eliminar(actual.id)} />}
-          </Fila>
-        </Seccion>
+          {actual.id !== '' && (
+            <Seccion titulo="Eliminar">
+              <Texto tono="suave">Las reglas dejarán de usar esta zona.</Texto>
+              <Boton titulo="Eliminar zona" variante="secundario" onPress={() => eliminar(actual.id)} />
+            </Seccion>
+          )}
+        </>
       ) : (
         <Seccion titulo="Tus zonas">
           {zonas.length === 0 && (
@@ -219,9 +265,8 @@ export default function ZonasScreen() {
               <Boton titulo="Editar" variante="secundario" onPress={() => setActual(desde(z))} />
             </Tarjeta>
           ))}
-          <Boton titulo="+ Nueva zona" onPress={() => setActual(vacio())} />
         </Seccion>
       )}
-    </ScrollView>
+    </Pantalla>
   );
 }

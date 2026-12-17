@@ -1,15 +1,24 @@
 import React, {useCallback, useEffect, useState} from 'react';
-import {PermissionsAndroid, ScrollView} from 'react-native';
-import {Boton, Campo, Chip, Fila, MensajeError, Seccion, Tarjeta, Texto, Titulo} from '../components/ui';
-import GuardModule, {
-  type ProgresoRetosNativo,
-  type ResultadoRetoNativo,
-  type RetoNativo,
-} from '../native/NativeGuardModule';
+import {PermissionsAndroid} from 'react-native';
+import {
+  Boton,
+  Campo,
+  Chip,
+  Datos,
+  Etiqueta,
+  Fila,
+  MensajeError,
+  Pantalla,
+  Seccion,
+  Separador,
+  Tarjeta,
+  Texto,
+  Titulo,
+} from '../components/ui';
+import GuardModule, {type ProgresoRetosNativo, type ResultadoRetoNativo, type RetoNativo} from '../native/NativeGuardModule';
 import {mensajeDeError} from '../native/errors';
 import {MODALIDAD_TEXTO, MOTIVO_TEXTO, type ModalidadReto} from '../native/types';
 import {formatoHora} from '../utils/hora';
-import {estilosPantalla} from './estilos';
 
 /**
  * CU-08. Kotlin elige el término, evalúa la respuesta y crea la concesión (RN-10): aquí solo se
@@ -104,13 +113,24 @@ export default function RetoInglesScreen({paquete}: {paquete: string}) {
   const modalidades: ModalidadReto[] = vozDisponible ? ['SELECCION', 'ESCRITURA', 'VOZ'] : ['SELECCION', 'ESCRITURA'];
 
   return (
-    <ScrollView contentContainerStyle={estilosPantalla.contenido} keyboardShouldPersistTaps="handled">
-      <Titulo>Reto de inglés</Titulo>
-      <Texto tono="suave">
-        {paquete
+    <Pantalla
+      titulo="Inglés"
+      descripcion={
+        paquete
           ? 'Acierta para habilitar el ocio durante el tiempo de concesión de tu perfil.'
-          : 'Práctica: acertar mejora tu repaso pero no desbloquea apps.'}
-      </Texto>
+          : 'Práctica: acertar mejora tu repaso pero no desbloquea apps.'
+      }
+      extra={
+        reto ? (
+          <Fila>
+            {modalidades.map(m => (
+              <Chip key={m} texto={MODALIDAD_TEXTO[m]} activo={reto.modalidad === m} onPress={() => reto.modalidad !== m && pedir(m)} />
+            ))}
+          </Fila>
+        ) : undefined
+      }
+      pie={reto && reto.intento === 1 ? <Boton titulo="Otro término" variante="secundario" onPress={() => pedir()} /> : undefined}
+    >
       <MensajeError mensaje={error} />
 
       {exito && (
@@ -122,26 +142,14 @@ export default function RetoInglesScreen({paquete}: {paquete: string}) {
               {paquete !== '' && <Boton titulo="Abrir la app" onPress={() => GuardModule.abrirApp(paquete)} />}
             </>
           )}
-          {exito.sinConcesion !== '' && (
-            <Texto tono="aviso">Sin concesión: {MOTIVO_TEXTO[exito.sinConcesion] ?? exito.sinConcesion}</Texto>
-          )}
+          {exito.sinConcesion !== '' && <Texto tono="aviso">Sin concesión: {MOTIVO_TEXTO[exito.sinConcesion] ?? exito.sinConcesion}</Texto>}
           <Boton titulo="Otro reto" variante="secundario" onPress={() => pedir()} />
         </Tarjeta>
       )}
 
       {reto && (
         <>
-          <Fila>
-            {modalidades.map(m => (
-              <Chip
-                key={m}
-                texto={MODALIDAD_TEXTO[m]}
-                activo={reto.modalidad === m}
-                onPress={() => reto.modalidad !== m && pedir(m)}
-              />
-            ))}
-          </Fila>
-          <Tarjeta>
+          <Tarjeta destacada>
             <Texto tono="suave">¿Cómo se dice en inglés?</Texto>
             <Titulo>{reto.significado}</Titulo>
             {reto.ejemplo !== '' && <Texto tono="suave">«{reto.ejemplo}»</Texto>}
@@ -173,20 +181,33 @@ export default function RetoInglesScreen({paquete}: {paquete: string}) {
               </>
             )}
           </Tarjeta>
-          {reto.intento === 1 && <Boton titulo="Otro término" variante="secundario" onPress={() => pedir()} />}
         </>
       )}
 
       {progreso && (
         <Seccion titulo="Tu repaso">
-          <Texto>
-            Hoy: {progreso.aciertosHoy} acierto(s) · {progreso.total} términos
-          </Texto>
-          <Texto tono="suave">
-            Cajas Leitner: {progreso.porCaja.map((n, i) => `${i + 1}: ${n}`).join(' · ')}
-          </Texto>
+          <Datos
+            datos={[
+              {
+                valor: String(progreso.aciertosHoy),
+                etiqueta: 'Aciertos hoy',
+                tono: progreso.aciertosHoy > 0 ? 'bien' : 'normal',
+              },
+              {
+                valor: String(progreso.total),
+                etiqueta: 'Términos en el banco',
+              },
+            ]}
+          />
+          <Separador />
+          <Texto tono="suave">Repaso espaciado: la caja 1 son términos nuevos y la 5, los que ya dominas.</Texto>
+          <Fila>
+            {progreso.porCaja.map((n, i) => (
+              <Etiqueta key={i} texto={`Caja ${i + 1}: ${n}`} />
+            ))}
+          </Fila>
         </Seccion>
       )}
-    </ScrollView>
+    </Pantalla>
   );
 }
