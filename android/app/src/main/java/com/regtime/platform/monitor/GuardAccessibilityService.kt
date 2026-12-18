@@ -101,7 +101,8 @@ class GuardAccessibilityService : AccessibilityService() {
               if (decision.accion == Accion.PAUSAR_FOCUS_Y_BLOQUEAR) {
                 FocusForegroundService.sincronizar(this@GuardAccessibilityService)
               }
-              performGlobalAction(GLOBAL_ACTION_HOME)
+              // Sin GLOBAL_ACTION_HOME: el sistema lo ejecuta después de este startActivity y el
+              // launcher tapaba la pantalla de bloqueo. BlockActivity ya cubre la app y «atrás» va a inicio.
               startActivity(
                   BlockActivity.intent(
                       this@GuardAccessibilityService,
